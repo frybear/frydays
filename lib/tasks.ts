@@ -17,6 +17,8 @@ export type TaskActions = {
   addTask: (listKey: string, text: string) => void;
   updateTask: (id: string, patch: TaskPatch) => void;
   deleteTask: (id: string) => void;
+  /** Move a task to the end of another list (a date or someday list). */
+  moveTo: (id: string, listKey: string) => void;
 };
 
 /** Used by drag-and-drop: preview moves locally, then save or undo. */
@@ -123,6 +125,30 @@ export function useTasks(listKeys: string[]) {
     [fail],
   );
 
+  const moveTo = useCallback(
+    async (id: string, listKey: string) => {
+      const task = tasksRef.current.find((t) => t.id === id);
+      if (!task || task.list_key === listKey) return;
+      let last: number;
+      if (keysId.split("|").includes(listKey)) {
+        // The target list is on screen, so its positions are known.
+        last = Math.max(0, ...tasksRef.current.filter((t) => t.list_key === listKey).map((t) => t.position));
+      } else {
+        // Another week: ask the server for the list's last position.
+        const { data, error } = await supabase!
+          .from("tasks")
+          .select("position")
+          .eq("list_key", listKey)
+          .order("position", { ascending: false })
+          .limit(1);
+        if (error) return fail(error.message);
+        last = data[0]?.position ?? 0;
+      }
+      updateTask(id, { list_key: listKey, position: last + 1 });
+    },
+    [keysId, fail, updateTask],
+  );
+
   const previewMove = useCallback((id: string, listKey: string, index: number) => {
     const others = tasksIn(
       tasksRef.current.filter((t) => t.id !== id),
@@ -161,9 +187,15 @@ export function useTasks(listKeys: string[]) {
     setTasks(snapshot);
   }, []);
 
-  const actions: TaskActions = { addTask, updateTask, deleteTask };
+  const actions: TaskActions = { addTask, updateTask, deleteTask, moveTo };
   const moves: TaskMoves = { previewMove, saveMove, restore };
   return { tasks, loading, error, clearError: () => setError(null), actions, moves };
+}
+
+/** Parses a day's list key back into a local date (null for someday lists). */
+export function keyDate(listKey: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(listKey);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
 }
 
 /** Tasks of one list, in order. */

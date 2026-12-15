@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { Task, TaskActions } from "@/lib/tasks";
+import { useMoveTask } from "./MoveSheet";
 import { useSelection } from "./Selection";
 import type { DropData } from "./TaskDnd";
 import styles from "./TaskList.module.css";
@@ -92,6 +93,7 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
   const drag = useDraggable({ id: task.id });
   const { setNodeRef: setDropRef } = useDroppable({ id: task.id, data: drop });
   const { selectedId, select } = useSelection();
+  const openMove = useMoveTask();
   const selected = selectedId === task.id;
   // Double-tap detection done by hand: mobile browsers don't reliably send
   // dblclick, but they do send a click per tap.
@@ -139,6 +141,17 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
           }}
         >
           {task.done ? "↺" : "✓"}
+        </button>
+        <button
+          className={styles.iconButton}
+          aria-label="Move to…"
+          onClick={(e) => {
+            e.stopPropagation();
+            select(null);
+            openMove(task);
+          }}
+        >
+          →
         </button>
         <button
           className={styles.iconButton}

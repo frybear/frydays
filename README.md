@@ -30,11 +30,11 @@ The anon (publishable) key is meant to be public; the row-level security policie
 
 - **Desktop** (wider than 1000px): the full week in six columns, Saturday and Sunday sharing the last one. The arrows move a week.
 - **Tablet** (700–1000px): the week in two rows of three columns.
-- **Phone** (700px and narrower): one day at a time. Swipe left or right on the day, or use the arrows, to change day.
+- **Phone** (700px and narrower): a Day / Week switch in the header (remembered on the device). Day shows one day at a time; Week stacks the days with just one empty line each. Swipe left or right, or use the arrows, to move by a day or a week.
 
 ## Tasks
 
-Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to select it, which shows its ✓ (done) and × (delete) buttons; on desktop, hovering shows them too. Double-click or double-tap a task to edit it; clearing its text deletes it.
+Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to select it, which shows its ✓ (done) and × (delete) buttons; on desktop, hovering shows them too. Double-click or double-tap a task to edit it; clearing its text deletes it. The → button opens **Move to…**: today, tomorrow, a week later, any date, or a Someday list.
 
 Drag a task to reorder it or move it to another day or list (on touch screens, press and hold first). Escape cancels a drag.
 
@@ -57,6 +57,7 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `lib/supabase.ts` – Supabase client (null when not configured)
 - `lib/tasks.ts` – task loading and optimistic add / edit / delete (`useTasks`)
 - `components/TaskList.tsx` – a list's lines, task rows and inline editing
+- `components/MoveSheet.tsx` – the Move to… panel and its confirmation
 - `components/Selection.tsx` – which task is selected (tap to show its buttons)
 - `components/TaskDnd.tsx` – drag-and-drop between and within lists (dnd-kit)
 - `supabase/schema.sql` – database table and access rules
