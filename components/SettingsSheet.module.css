@@ -52,27 +52,31 @@
   font-weight: 400;
 }
 
+.hint {
+  margin: -6px 0 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .palette {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px 12px;
 }
 
 .paletteItem {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  cursor: pointer;
+  gap: 8px;
 }
 
 /* The tint as tasks show it; tapping it opens the color picker. */
 .preview {
   position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  max-width: 40px;
-  border-radius: 10px;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--task-color);
 }
@@ -89,10 +93,21 @@
   padding: 0;
 }
 
-.colorName {
-  font-size: 11px;
-  color: var(--muted);
-  text-transform: capitalize;
+.labelInput {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* 16px keeps iPhones from zooming in on focus */
+}
+
+.labelInput:focus {
+  outline: none;
+  border-color: var(--text);
 }
 
 .slider {

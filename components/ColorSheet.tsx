@@ -1,11 +1,12 @@
 "use client";
 
 import { TASK_COLORS, type Task } from "@/lib/tasks";
+import { colorLabel, useSettings } from "@/lib/settings";
 import Sheet from "./Sheet";
 import sheet from "./Sheet.module.css";
 import styles from "./ColorSheet.module.css";
 
-/** Color picker: a row of swatches plus "no color". */
+/** Color picker: each color with its name (see Settings), plus "no color". */
 export default function ColorSheet({
   task,
   onChoose,
@@ -15,24 +16,28 @@ export default function ColorSheet({
   onChoose: (color: string | null) => void;
   onClose: () => void;
 }) {
+  const { settings } = useSettings();
   return (
     <Sheet label="Task color" title="Color" subtitle={task.text} onDismiss={onClose}>
-      <div className={styles.swatches}>
+      <div className={styles.choices}>
         <button
-          className={`${styles.swatch} ${styles.none} ${task.color === null ? styles.current : ""}`}
-          aria-label="No color"
+          className={`${styles.choice} ${task.color === null ? styles.current : ""}`}
           aria-pressed={task.color === null}
           onClick={() => onChoose(null)}
-        />
+        >
+          <span className={`${styles.swatch} ${styles.none}`} aria-hidden />
+          No color
+        </button>
         {TASK_COLORS.map((c) => (
           <button
             key={c}
-            data-color={c}
-            className={`${styles.swatch} ${task.color === c ? styles.current : ""}`}
-            aria-label={c}
+            className={`${styles.choice} ${task.color === c ? styles.current : ""}`}
             aria-pressed={task.color === c}
             onClick={() => onChoose(c)}
-          />
+          >
+            <span className={styles.swatch} data-color={c} aria-hidden />
+            {colorLabel(settings, c)}
+          </button>
         ))}
       </div>
       <button className={sheet.cancel} onClick={onClose}>

@@ -17,6 +17,17 @@ export const DEFAULT_COLORS: Record<TaskColorName, string> = {
 };
 export const DEFAULT_TINT = 22;
 
+/** What each color means unless renamed in Settings. */
+export const DEFAULT_LABELS: Record<TaskColorName, string> = {
+  red: "Urgent",
+  orange: "Important",
+  yellow: "Waiting",
+  green: "Health",
+  blue: "Work",
+  purple: "Personal",
+  gray: "Optional",
+};
+
 /**
  * Per-device preferences, kept in this browser's localStorage (so a phone
  * and a computer can be set up differently).
@@ -38,9 +49,11 @@ export type Settings = {
   taskColors: Partial<Record<TaskColorName, string>>;
   /** How strongly a task's color tints its row, in percent. */
   tint: number;
+  /** Custom names for task colors (only the renamed ones). */
+  colorLabels: Partial<Record<TaskColorName, string>>;
 };
 
-const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT };
+const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {} };
 const STORAGE = "frydays:settings";
 
 type Ctx = { settings: Settings; update: (patch: Partial<Settings>) => void };
@@ -80,3 +93,9 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 }
 
 export const useSettings = () => useContext(SettingsContext);
+
+/** The name a color goes by: the user's own, or the default label. */
+export function colorLabel(settings: Settings, color: string): string {
+  const name = color as TaskColorName;
+  return settings.colorLabels[name]?.trim() || DEFAULT_LABELS[name] || color;
+}

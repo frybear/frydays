@@ -2,6 +2,7 @@
 
 import { keyDate, type Task } from "@/lib/tasks";
 import { formatRange } from "@/lib/time";
+import { colorLabel, useSettings } from "@/lib/settings";
 import styles from "./TaskMenu.module.css";
 
 export type MenuChoice = "notes" | "time" | "color" | "move" | "delete";
@@ -21,6 +22,7 @@ export default function TaskMenu({
   onChoose: (choice: MenuChoice) => void;
   onClose: () => void;
 }) {
+  const { settings } = useSettings();
   const below = anchor.bottom + 220 < window.innerHeight;
   const place: Record<string, string> = {
     "--menu-right": `${window.innerWidth - anchor.right}px`,
@@ -57,7 +59,7 @@ export default function TaskMenu({
           <span className={styles.icon} aria-hidden>
             <span className={styles.dot} data-color={task.color ?? undefined} />
           </span>
-          Color
+          {task.color ? `Color: ${colorLabel(settings, task.color)}` : "Color"}
         </button>
         <button role="menuitem" className={styles.item} onClick={() => onChoose("move")}>
           <span className={styles.icon} aria-hidden>

@@ -56,7 +56,7 @@ Files attached to a task are stored in a private Supabase Storage bucket (`attac
 
 ## Tasks
 
-Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to edit it; clearing its text deletes the task. Each task shows a ✓ (done) and a ⋯ button. In **⚙ Settings** (saved per device) you can switch to *Select it first*: a tap selects a task and shows its buttons (hovering shows them on desktop), and a double tap edits it. The ⋯ menu has **Notes & files** (longer details and attachments, kept out of the planner; a task with notes or files shows a small ≡ / 📎 icon that opens them), **Color**, **Move to…** (today, tomorrow, a week later, any date, or a Someday list) and **Delete**.
+Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to edit it; clearing its text deletes the task. Each task shows a ✓ (done) and a ⋯ button. In **⚙ Settings** (saved per device) you can switch to *Select it first*: a tap selects a task and shows its buttons (hovering shows them on desktop), and a double tap edits it. The ⋯ menu has **Notes & files** (longer details and attachments, kept out of the planner; a task with notes or files shows a small ≡ / 📎 icon that opens them), **Color** (each color has a name: Urgent, Important, Waiting, Health, Work, Personal and Optional by default, renamable in ⚙ Settings), **Move to…** (today, tomorrow, a week later, any date, or a Someday list) and **Delete**.
 
 Drag a task to reorder it or move it to another day or list (on touch screens, press and hold first). Escape cancels a drag.
 
@@ -88,7 +88,7 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `lib/push.ts`, `components/NotificationsSheet.tsx`, `public/sw.js` – turning notifications on and showing them
 - `supabase/functions/send-reminders/` – the Edge Function that sends due reminders
 - `lib/attachments.ts` – photo shrinking, upload, open and remove
-- `components/ColorSheet.tsx` – the task color picker (base colors in `app/globals.css`; tints are mixed from them, and **⚙ Settings → Task colors** can change each base color and the tint strength per device)
+- `components/ColorSheet.tsx` – the task color picker (base colors in `app/globals.css`; tints are mixed from them, and **⚙ Settings → Task colors** can change each base color, its name and the tint strength per device; default names are `DEFAULT_LABELS` in `lib/settings.tsx`)
 - `components/MoveSheet.tsx` – the Move to… panel
 - `components/Selection.tsx` – which task is selected (tap to show its buttons)
 - `components/TaskDnd.tsx` – drag-and-drop between and within lists (dnd-kit)

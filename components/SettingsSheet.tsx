@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_COLORS, DEFAULT_TINT, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
+import { DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_TINT, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
 import { TASK_COLORS } from "@/lib/tasks";
 import Sheet from "./Sheet";
 import sheet from "./Sheet.module.css";
@@ -103,22 +103,37 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
 /** Pick each task color's base shade, and how strongly colors tint rows. */
 function TaskColors() {
   const { settings, update } = useSettings();
-  const changed = Object.keys(settings.taskColors).length > 0 || settings.tint !== DEFAULT_TINT;
+  const changed =
+    Object.keys(settings.taskColors).length > 0 ||
+    Object.keys(settings.colorLabels).length > 0 ||
+    settings.tint !== DEFAULT_TINT;
+  const without = <T,>(map: Partial<Record<TaskColorName, T>>, name: TaskColorName) =>
+    Object.fromEntries(Object.entries(map).filter(([k]) => k !== name)) as Partial<Record<TaskColorName, T>>;
   const setColor = (name: TaskColorName, value: string) =>
     update({
       taskColors:
         value.toLowerCase() === DEFAULT_COLORS[name]
-          ? Object.fromEntries(Object.entries(settings.taskColors).filter(([k]) => k !== name))
+          ? without(settings.taskColors, name)
           : { ...settings.taskColors, [name]: value },
+    });
+  // The default name is stored as "no custom name"; an empty field also
+  // shows the default (see colorLabel) but stays empty while typing.
+  const setLabel = (name: TaskColorName, value: string) =>
+    update({
+      colorLabels:
+        value === DEFAULT_LABELS[name]
+          ? without(settings.colorLabels, name)
+          : { ...settings.colorLabels, [name]: value },
     });
 
   return (
     <fieldset className={styles.group}>
       <legend className={styles.legend}>Task colors</legend>
+      <p className={styles.hint}>Tap a color to change it; type to rename it.</p>
       <div className={styles.palette}>
         {TASK_COLORS.map((name) => (
-          <label key={name} className={styles.paletteItem} title={`Change ${name}`}>
-            <span className={styles.preview} data-color={name}>
+          <div key={name} className={styles.paletteItem}>
+            <span className={styles.preview} data-color={name} title={`Change ${name}`}>
               <input
                 type="color"
                 className={styles.colorInput}
@@ -127,8 +142,16 @@ function TaskColors() {
                 onChange={(e) => setColor(name, e.target.value)}
               />
             </span>
-            <span className={styles.colorName}>{name}</span>
-          </label>
+            <input
+              type="text"
+              className={styles.labelInput}
+              aria-label={`${name} name`}
+              placeholder={DEFAULT_LABELS[name]}
+              maxLength={24}
+              value={settings.colorLabels[name] ?? DEFAULT_LABELS[name]}
+              onChange={(e) => setLabel(name, e.target.value)}
+            />
+          </div>
         ))}
       </div>
       <label className={styles.slider}>
@@ -143,8 +166,11 @@ function TaskColors() {
         />
       </label>
       {changed && (
-        <button className={styles.reset} onClick={() => update({ taskColors: {}, tint: DEFAULT_TINT })}>
-          Reset to default colors
+        <button
+          className={styles.reset}
+          onClick={() => update({ taskColors: {}, colorLabels: {}, tint: DEFAULT_TINT })}
+        >
+          Reset colors and names
         </button>
       )}
     </fieldset>
