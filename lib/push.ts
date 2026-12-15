@@ -102,5 +102,10 @@ export async function disablePush(): Promise<void> {
 export async function sendTestPush(): Promise<void> {
   const sub = await currentSubscription();
   if (!sub) throw new Error("Notifications aren't on for this device.");
-  await callFunction({ action: "test", endpoint: sub.endpoint });
+  const { sent } = await callFunction<{ sent: number }>({ action: "test", endpoint: sub.endpoint });
+  if (!sent) {
+    throw new Error(
+      "The browser's push service didn't accept the test. Turn notifications off and on again here, then retry.",
+    );
+  }
 }
