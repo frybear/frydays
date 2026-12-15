@@ -11,6 +11,19 @@ npm run dev
 
 Open http://localhost:3000.
 
+## Login (Supabase)
+
+Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with email + password, so it works on a static GitHub Pages site.
+
+1. Create a free project at supabase.com.
+2. **Authentication → Sign In / Providers**: keep Email enabled, turn **off** "Allow new users to sign up" (accounts are created only by you).
+3. **Authentication → Users → Add user**: create your account with an email and password ("Auto confirm user" on).
+4. **Project Settings → API**: copy the Project URL and the `anon` public key.
+5. Local dev: copy `.env.example` to `.env.local` and fill both values in.
+6. GitHub: **Settings → Secrets and variables → Actions → Variables**, add `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+
+The anon key is meant to be public; data is protected by Supabase row-level security, which will be set up when tasks are stored.
+
 ## Build
 
 ```bash
@@ -24,6 +37,9 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and
 One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
 
 ## Structure
+
+- `lib/supabase.ts` – Supabase client (null when not configured)
+- `components/AuthProvider.tsx`, `AuthGate.tsx`, `LoginForm.tsx` – session state and the login screen
 
 - `app/` – Next.js App Router entry (`layout.tsx`, `page.tsx`, global styles)
 - `components/WeekView.tsx` – week header, navigation and the day grid

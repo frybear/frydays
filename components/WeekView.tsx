@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { addDays, startOfWeek, weekDays, weekTitle } from "@/lib/dates";
+import { useAuth } from "./AuthProvider";
 import DayColumn from "./DayColumn";
 import Someday from "./Someday";
 import styles from "./WeekView.module.css";
@@ -10,6 +11,7 @@ const WEEKDAY_ROWS = 10;
 const WEEKEND_ROWS = 4; // Sat + Sun share one column, so each gets fewer rows
 
 export default function WeekView() {
+  const { signOut } = useAuth();
   // "Today" is resolved in the browser (the page is statically exported,
   // so the build date would otherwise be baked into the HTML).
   const [today, setToday] = useState<Date | null>(null);
@@ -48,6 +50,9 @@ export default function WeekView() {
             onClick={() => setWeekStart((w) => w && addDays(w, 7))}
           >
             ›
+          </button>
+          <button className={styles.todayButton} onClick={signOut}>
+            Sign out
           </button>
         </nav>
       </header>
