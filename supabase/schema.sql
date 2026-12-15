@@ -16,6 +16,11 @@ create table if not exists public.tasks (
 
 create index if not exists tasks_user_list_idx on public.tasks (user_id, list_key, position);
 
+-- Let signed-in users reach the table at all (newer Supabase projects don't
+-- grant this automatically). Row-level security below still limits each
+-- user to their own rows; anonymous visitors get no access.
+grant select, insert, update, delete on table public.tasks to authenticated;
+
 -- Row-level security: each signed-in user can only see and change their own tasks.
 alter table public.tasks enable row level security;
 
