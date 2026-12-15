@@ -41,3 +41,6 @@ end $$;
 drop trigger if exists tasks_touch_updated_at on public.tasks;
 create trigger tasks_touch_updated_at before update on public.tasks
   for each row execute function public.touch_updated_at();
+
+-- Optional task color: a palette name such as "red" or "blue" (null = none).
+alter table public.tasks add column if not exists color text;

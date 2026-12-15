@@ -125,7 +125,12 @@ export default function TaskDnd({
       {children}
       <DragOverlay dropAnimation={null}>
         {dragging && (
-          <div className={`${styles.row} ${styles.overlay} ${dragging.done ? styles.done : ""}`}>
+          <div
+            className={`${styles.row} ${styles.overlay} ${dragging.done ? styles.done : ""} ${
+              dragging.color ? styles.colored : ""
+            }`}
+            data-color={dragging.color ?? undefined}
+          >
             <span className={styles.text}>{dragging.text}</span>
           </div>
         )}

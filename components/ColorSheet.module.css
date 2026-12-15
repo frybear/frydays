@@ -1,0 +1,30 @@
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--task-color);
+  cursor: pointer;
+}
+
+/* "No color": an empty circle with a diagonal line. */
+.none {
+  background: linear-gradient(
+    135deg,
+    transparent calc(50% - 1px),
+    var(--muted) calc(50% - 1px),
+    var(--muted) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+
+.current {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}

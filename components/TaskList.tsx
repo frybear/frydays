@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { Task, TaskActions } from "@/lib/tasks";
+import { useColorTask } from "./ColorSheet";
 import { useMoveTask } from "./MoveSheet";
 import { useSelection } from "./Selection";
 import type { DropData } from "./TaskDnd";
@@ -94,6 +95,7 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
   const { setNodeRef: setDropRef } = useDroppable({ id: task.id, data: drop });
   const { selectedId, select } = useSelection();
   const openMove = useMoveTask();
+  const openColor = useColorTask();
   const selected = selectedId === task.id;
   // Double-tap detection done by hand: mobile browsers don't reliably send
   // dblclick, but they do send a click per tap.
@@ -120,11 +122,14 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
       {...drag.attributes}
       {...drag.listeners}
       data-task-id={task.id}
+      data-color={task.color ?? undefined}
       onClick={onTap}
       onKeyDown={(e) => {
         if (e.key === "Enter") onEdit();
       }}
       className={`${styles.row} ${styles.task} ${task.done ? styles.done : ""} ${
+        task.color ? styles.colored : ""
+      } ${
         selected ? styles.selected : ""
       } ${drag.isDragging ? styles.placeholder : ""}`}
     >
@@ -141,6 +146,17 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
           }}
         >
           {task.done ? "↺" : "✓"}
+        </button>
+        <button
+          className={styles.iconButton}
+          aria-label="Color"
+          onClick={(e) => {
+            e.stopPropagation();
+            select(null);
+            openColor(task);
+          }}
+        >
+          <span className={styles.colorDot} data-color={task.color ?? undefined} />
         </button>
         <button
           className={styles.iconButton}

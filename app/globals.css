@@ -6,6 +6,14 @@
   --accent: #e5484d;
   --hover: #f4f5f7;
   --row-height: 34px;
+  /* Task colors: soft tints behind the text. */
+  --task-red: #fde2e1;
+  --task-orange: #fde9d3;
+  --task-yellow: #fbf1bd;
+  --task-green: #daf2df;
+  --task-blue: #dbe9fe;
+  --task-purple: #ebe2fb;
+  --task-gray: #ebecef;
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -17,6 +25,13 @@
     --line: #2a2c31;
     --accent: #ff6369;
     --hover: #212327;
+    --task-red: #4a2527;
+    --task-orange: #4a3421;
+    --task-yellow: #474020;
+    --task-green: #1f3d2a;
+    --task-blue: #1f3452;
+    --task-purple: #362b50;
+    --task-gray: #303238;
   }
 }
 
@@ -38,3 +53,12 @@ button {
   font: inherit;
   color: inherit;
 }
+
+/* A task's color, set with data-color="red" etc. on its row. */
+[data-color="red"] { --task-color: var(--task-red); }
+[data-color="orange"] { --task-color: var(--task-orange); }
+[data-color="yellow"] { --task-color: var(--task-yellow); }
+[data-color="green"] { --task-color: var(--task-green); }
+[data-color="blue"] { --task-color: var(--task-blue); }
+[data-color="purple"] { --task-color: var(--task-purple); }
+[data-color="gray"] { --task-color: var(--task-gray); }

@@ -5,6 +5,7 @@ import { addDays, startOfWeek, weekDays, weekTitle } from "@/lib/dates";
 import { SOMEDAY_LISTS, dateKey, tasksIn, useTasks } from "@/lib/tasks";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useAuth } from "./AuthProvider";
+import { ColorProvider } from "./ColorSheet";
 import DayColumn from "./DayColumn";
 import { MoveProvider } from "./MoveSheet";
 import { SelectionProvider } from "./Selection";
@@ -152,45 +153,47 @@ export default function WeekView() {
 
       <SelectionProvider>
         <MoveProvider actions={actions} today={today}>
-          <TaskDnd tasks={tasks} moves={moves} onDraggingChange={(d) => (dragging.current = d)}>
-            {current && today && dayMode && (
-              <section className={styles.dayView} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-                <div
-                  key={dateKey(current)}
-                  className={slide === "next" ? styles.fromRight : slide === "prev" ? styles.fromLeft : ""}
+        <ColorProvider actions={actions}>
+            <TaskDnd tasks={tasks} moves={moves} onDraggingChange={(d) => (dragging.current = d)}>
+              {current && today && dayMode && (
+                <section className={styles.dayView} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+                  <div
+                    key={dateKey(current)}
+                    className={slide === "next" ? styles.fromRight : slide === "prev" ? styles.fromLeft : ""}
+                  >
+                    {day(current, PHONE_DAY_ROWS)}
+                  </div>
+                </section>
+              )}
+
+              {current && today && phone && !dayMode && (
+                <section
+                  className={styles.phoneWeek}
+                  onTouchStart={onTouchStart}
+                  onTouchEnd={onTouchEnd}
                 >
-                  {day(current, PHONE_DAY_ROWS)}
-                </div>
-              </section>
-            )}
+                  <div
+                    key={dateKey(weekStart!)}
+                    className={slide === "next" ? styles.fromRight : slide === "prev" ? styles.fromLeft : ""}
+                  >
+                    {days.map((d) => day(d, PHONE_WEEK_ROWS))}
+                  </div>
+                </section>
+              )}
 
-            {current && today && phone && !dayMode && (
-              <section
-                className={styles.phoneWeek}
-                onTouchStart={onTouchStart}
-                onTouchEnd={onTouchEnd}
-              >
-                <div
-                  key={dateKey(weekStart!)}
-                  className={slide === "next" ? styles.fromRight : slide === "prev" ? styles.fromLeft : ""}
-                >
-                  {days.map((d) => day(d, PHONE_WEEK_ROWS))}
-                </div>
-              </section>
-            )}
+              {current && today && !phone && (
+                <section className={styles.week}>
+                  {[mon, tue, wed, thu, fri].map((d) => day(d, WEEKDAY_ROWS))}
+                  <div className={styles.weekend}>
+                    {day(sat, WEEKEND_ROWS)}
+                    {day(sun, WEEKEND_ROWS)}
+                  </div>
+                </section>
+              )}
 
-            {current && today && !phone && (
-              <section className={styles.week}>
-                {[mon, tue, wed, thu, fri].map((d) => day(d, WEEKDAY_ROWS))}
-                <div className={styles.weekend}>
-                  {day(sat, WEEKEND_ROWS)}
-                  {day(sun, WEEKEND_ROWS)}
-                </div>
-              </section>
-            )}
-
-            <Someday tasks={tasks} actions={actions} rows={phone ? PHONE_SOMEDAY_ROWS : SOMEDAY_ROWS} />
-          </TaskDnd>
+              <Someday tasks={tasks} actions={actions} rows={phone ? PHONE_SOMEDAY_ROWS : SOMEDAY_ROWS} />
+            </TaskDnd>
+        </ColorProvider>
         </MoveProvider>
       </SelectionProvider>
     </main>
