@@ -40,10 +40,13 @@ function clientY(e: Event): number {
 export default function TaskDnd({
   tasks,
   moves,
+  onDraggingChange,
   children,
 }: {
   tasks: Task[];
   moves: TaskMoves;
+  /** Told when a drag starts and ends (e.g. to ignore swipes meanwhile). */
+  onDraggingChange?: (dragging: boolean) => void;
   children: React.ReactNode;
 }) {
   const sensors = useSensors(
@@ -62,6 +65,7 @@ export default function TaskDnd({
     if (!task) return;
     start.current = { task, snapshot: tasksRef.current, y: clientY(e.activatorEvent) };
     setDragging(task);
+    onDraggingChange?.(true);
   }
 
   function onDragMove(e: DragMoveEvent) {
@@ -91,16 +95,21 @@ export default function TaskDnd({
     moves.previewMove(self.id, data.listKey, index);
   }
 
-  function onDragEnd() {
-    if (start.current) moves.saveMove(start.current.task.id, start.current.task);
+  function finish() {
     start.current = null;
     setDragging(null);
+    // Cleared after the touchend that ended the drag has been seen.
+    setTimeout(() => onDraggingChange?.(false), 0);
+  }
+
+  function onDragEnd() {
+    if (start.current) moves.saveMove(start.current.task.id, start.current.task);
+    finish();
   }
 
   function onDragCancel() {
     if (start.current) moves.restore(start.current.snapshot);
-    start.current = null;
-    setDragging(null);
+    finish();
   }
 
   return (

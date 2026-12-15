@@ -64,12 +64,53 @@
   gap: 0;
 }
 
-@media (max-width: 900px) {
+/* Tablets: two rows of three (Mon–Wed, Thu–Fri + weekend). */
+@media (max-width: 1000px) {
+  .week {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 32px;
+  }
+}
+
+/* Phones get the one-day view (see WeekView.tsx). */
+@media (max-width: 700px) {
   .page {
     padding: 16px;
   }
-  .week {
-    grid-template-columns: 1fr;
+}
+
+.dayView {
+  overflow: hidden;
+  /* Let the browser scroll vertically; sideways moves are our swipes. */
+  touch-action: pan-y;
+}
+
+.fromRight {
+  animation: fromRight 180ms ease-out;
+}
+
+.fromLeft {
+  animation: fromLeft 180ms ease-out;
+}
+
+@keyframes fromRight {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+@keyframes fromLeft {
+  from {
+    transform: translateX(-40px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fromRight,
+  .fromLeft {
+    animation: none;
   }
 }
 

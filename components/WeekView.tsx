@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addDays, startOfWeek, weekDays, weekTitle } from "@/lib/dates";
 import { SOMEDAY_LISTS, dateKey, tasksIn, useTasks } from "@/lib/tasks";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useAuth } from "./AuthProvider";
 import DayColumn from "./DayColumn";
 import { SelectionProvider } from "./Selection";
@@ -12,24 +13,65 @@ import styles from "./WeekView.module.css";
 
 const WEEKDAY_ROWS = 10;
 const WEEKEND_ROWS = 4; // Sat + Sun share one column, so each gets fewer rows
+const PHONE_DAY_ROWS = 8;
+const PHONE_SOMEDAY_ROWS = 3;
+const SOMEDAY_ROWS = 6;
+
+// A horizontal swipe longer than this (px), and mostly sideways, changes day.
+const SWIPE_MIN = 60;
 
 export default function WeekView() {
   const { signOut } = useAuth();
+  const phone = useMediaQuery("(max-width: 700px)");
+
   // "Today" is resolved in the browser (the page is statically exported,
   // so the build date would otherwise be baked into the HTML).
   const [today, setToday] = useState<Date | null>(null);
-  const [weekStart, setWeekStart] = useState<Date | null>(null);
+  // The day being looked at: the phone view shows it, the week view shows its week.
+  const [current, setCurrent] = useState<Date | null>(null);
+  // Which way the phone view last moved, for the slide-in animation.
+  const [slide, setSlide] = useState<"next" | "prev" | null>(null);
 
   useEffect(() => {
     const now = new Date();
     setToday(now);
-    setWeekStart(startOfWeek(now));
+    setCurrent(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
   }, []);
 
+  const weekStart = current ? startOfWeek(current) : null;
   const days = weekStart ? weekDays(weekStart) : [];
   const [mon, tue, wed, thu, fri, sat, sun] = days;
+  // The whole week is loaded even on a phone, so swiping within it is instant.
   const listKeys = weekStart ? [...days.map(dateKey), ...SOMEDAY_LISTS.map((l) => l.key)] : [];
   const { tasks, error, clearError, actions, moves } = useTasks(listKeys);
+
+  const step = (dir: 1 | -1) => {
+    setSlide(dir === 1 ? "next" : "prev");
+    setCurrent((c) => c && addDays(c, dir * (phone ? 1 : 7)));
+  };
+  const goToday = () => {
+    if (!today) return;
+    setSlide(null);
+    setCurrent(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
+  };
+
+  // Swipe detection for the phone day view. A drag (press and hold on a
+  // task) also moves the finger sideways, so swipes are ignored during one.
+  const dragging = useRef(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touchStart.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || dragging.current) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) >= SWIPE_MIN && Math.abs(dx) > 1.5 * Math.abs(dy)) step(dx < 0 ? 1 : -1);
+  };
 
   const day = (d: Date, rows: number) => (
     <DayColumn
@@ -43,29 +85,25 @@ export default function WeekView() {
     />
   );
 
+  const title = !current
+    ? " "
+    : phone
+      ? current.toLocaleDateString(undefined, { month: "long", year: "numeric" })
+      : weekTitle(weekStart!);
+  const unit = phone ? "day" : "week";
+
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title}>{weekStart ? weekTitle(weekStart) : " "}</h1>
+        <h1 className={styles.title}>{title}</h1>
         <nav className={styles.nav}>
-          <button
-            className={styles.navButton}
-            aria-label="Previous week"
-            onClick={() => setWeekStart((w) => w && addDays(w, -7))}
-          >
+          <button className={styles.navButton} aria-label={`Previous ${unit}`} onClick={() => step(-1)}>
             ‹
           </button>
-          <button
-            className={styles.todayButton}
-            onClick={() => today && setWeekStart(startOfWeek(today))}
-          >
+          <button className={styles.todayButton} onClick={goToday}>
             Today
           </button>
-          <button
-            className={styles.navButton}
-            aria-label="Next week"
-            onClick={() => setWeekStart((w) => w && addDays(w, 7))}
-          >
+          <button className={styles.navButton} aria-label={`Next ${unit}`} onClick={() => step(1)}>
             ›
           </button>
           <button className={styles.todayButton} onClick={signOut}>
@@ -84,8 +122,19 @@ export default function WeekView() {
       )}
 
       <SelectionProvider>
-        <TaskDnd tasks={tasks} moves={moves}>
-          {weekStart && today && (
+        <TaskDnd tasks={tasks} moves={moves} onDraggingChange={(d) => (dragging.current = d)}>
+          {current && today && phone && (
+            <section className={styles.dayView} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+              <div
+                key={dateKey(current)}
+                className={slide === "next" ? styles.fromRight : slide === "prev" ? styles.fromLeft : ""}
+              >
+                {day(current, PHONE_DAY_ROWS)}
+              </div>
+            </section>
+          )}
+
+          {current && today && !phone && (
             <section className={styles.week}>
               {[mon, tue, wed, thu, fri].map((d) => day(d, WEEKDAY_ROWS))}
               <div className={styles.weekend}>
@@ -95,7 +144,7 @@ export default function WeekView() {
             </section>
           )}
 
-          <Someday tasks={tasks} actions={actions} />
+          <Someday tasks={tasks} actions={actions} rows={phone ? PHONE_SOMEDAY_ROWS : SOMEDAY_ROWS} />
         </TaskDnd>
       </SelectionProvider>
     </main>

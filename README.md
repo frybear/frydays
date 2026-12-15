@@ -26,6 +26,12 @@ Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with email +
 
 The anon (publishable) key is meant to be public; the row-level security policies are what protect the data.
 
+## Layouts
+
+- **Desktop** (wider than 1000px): the full week in six columns, Saturday and Sunday sharing the last one. The arrows move a week.
+- **Tablet** (700–1000px): the week in two rows of three columns.
+- **Phone** (700px and narrower): one day at a time. Swipe left or right on the day, or use the arrows, to change day.
+
 ## Tasks
 
 Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to select it, which shows its ✓ (done) and × (delete) buttons; on desktop, hovering shows them too. Double-click or double-tap a task to edit it; clearing its text deletes it.
@@ -60,4 +66,5 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `components/WeekView.tsx` – week header, navigation and the day grid
 - `components/DayColumn.tsx` – one day: date heading plus lined rows
 - `components/Someday.tsx` – undated lists below the week
+- `lib/useMediaQuery.ts` – picks the phone layout
 - `lib/dates.ts` – date helpers (weeks start on Monday)
