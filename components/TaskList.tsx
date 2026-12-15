@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import type { Task, TaskActions } from "@/lib/tasks";
+import { keyDate, type Task, type TaskActions } from "@/lib/tasks";
+import { formatRange, parseLeadingTime } from "@/lib/time";
 import { useSelection } from "./Selection";
 import { useTaskPanels } from "./TaskPanels";
 import type { DropData } from "./TaskDnd";
@@ -38,7 +39,9 @@ export default function TaskList({ listKey, tasks, minRows, actions }: Props) {
             <TaskInput
               initial={task.text}
               onCommit={(text) => {
+                const timed = keyDate(task.list_key) ? parseLeadingTime(text) : null;
                 if (!text) actions.deleteTask(task.id);
+                else if (timed) actions.updateTask(task.id, { text: timed.rest, start_time: timed.time, end_time: null });
                 else if (text !== task.text) actions.updateTask(task.id, { text });
                 setEditingId(null);
               }}
@@ -132,6 +135,9 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
       } ${drag.isDragging ? styles.placeholder : ""}`}
     >
       <span className={styles.text} title={task.text}>
+        {task.start_time && (
+          <span className={styles.time}>{formatRange(task.start_time, task.end_time)}</span>
+        )}
         {task.text}
       </span>
       {(task.notes || task.files?.length > 0) && (

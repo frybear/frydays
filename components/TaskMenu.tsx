@@ -1,9 +1,10 @@
 "use client";
 
-import type { Task } from "@/lib/tasks";
+import { keyDate, type Task } from "@/lib/tasks";
+import { formatRange } from "@/lib/time";
 import styles from "./TaskMenu.module.css";
 
-export type MenuChoice = "notes" | "color" | "move" | "delete";
+export type MenuChoice = "notes" | "time" | "color" | "move" | "delete";
 
 /**
  * The ⋯ menu of a task. On desktop it drops down from the button (above it
@@ -44,6 +45,14 @@ export default function TaskMenu({
           </span>
           {task.notes || task.files?.length ? "Notes & files" : "Add notes or files"}
         </button>
+        {keyDate(task.list_key) && (
+          <button role="menuitem" className={styles.item} onClick={() => onChoose("time")}>
+            <span className={styles.icon} aria-hidden>
+              ◷
+            </span>
+            {task.start_time ? `Time: ${formatRange(task.start_time, task.end_time)}` : "Set time"}
+          </button>
+        )}
         <button role="menuitem" className={styles.item} onClick={() => onChoose("color")}>
           <span className={styles.icon} aria-hidden>
             <span className={styles.dot} data-color={task.color ?? undefined} />

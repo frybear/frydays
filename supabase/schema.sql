@@ -63,3 +63,8 @@ create policy "Users manage their own attachments" on storage.objects
   for all to authenticated
   using (bucket_id = 'attachments' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'attachments' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Timed tasks ---------------------------------------------------------------
+-- Optional start and end time on a day's task (local time of day).
+alter table public.tasks add column if not exists start_time time;
+alter table public.tasks add column if not exists end_time time;

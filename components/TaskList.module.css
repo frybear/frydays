@@ -139,3 +139,16 @@
   align-items: center;
   justify-content: center;
 }
+
+.time {
+  margin-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.colored .time {
+  color: inherit;
+  opacity: 0.65;
+}

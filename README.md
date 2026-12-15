@@ -26,6 +26,10 @@ Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with email +
 
 The anon (publishable) key is meant to be public; the row-level security policies are what protect the data.
 
+## Timed tasks
+
+A task on a day can have a start time and an optional end time: use **Set time** in its ⋯ menu, or type the time first ("9:30 Dentist", "3pm Call mom", "14:00 Gym"). Timed tasks sort to the top of their day in time order; untimed tasks stay below in the order you arrange them. Someday lists have no dates, so a task moved there loses its time.
+
 ## Attachments
 
 Files attached to a task are stored in a private Supabase Storage bucket (`attachments`), under `<user id>/<task id>/`, and opened through links that expire after 5 minutes. Photos (JPEG, PNG, WebP) are scaled down to 2000px on their longer side before upload. Files are limited to 50 MB each, the free plan's maximum; the free plan includes 1 GB of storage in total. Deleting a task also deletes its files.
@@ -64,6 +68,8 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `components/TaskPanels.tsx` – opens a task's ⋯ menu (`TaskMenu.tsx`) and its panels
 - `components/Sheet.tsx` – the shared panel frame
 - `components/NotesSheet.tsx` – task notes and attachments
+- `lib/time.ts` – time formatting and reading a typed time
+- `components/TimeSheet.tsx` – the Set time panel
 - `lib/attachments.ts` – photo shrinking, upload, open and remove
 - `components/ColorSheet.tsx` – the task color picker (palette shades are in `app/globals.css`)
 - `components/MoveSheet.tsx` – the Move to… panel

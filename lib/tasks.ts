@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
+import { parseLeadingTime } from "./time";
 
 export type Task = {
   id: string;
@@ -15,6 +16,10 @@ export type Task = {
   notes: string | null;
   /** Attached files, stored in the "attachments" storage bucket. */
   files: TaskFile[];
+  /** Start time of a day's task ("HH:MM[:SS]"), or null if untimed. */
+  start_time: string | null;
+  /** Optional end time, only set together with start_time. */
+  end_time: string | null;
 };
 
 export type TaskFile = {
@@ -27,7 +32,7 @@ export type TaskFile = {
 
 export const ATTACHMENTS_BUCKET = "attachments";
 
-export type TaskPatch = Partial<Pick<Task, "text" | "done" | "list_key" | "position" | "color" | "notes" | "files">>;
+export type TaskPatch = Partial<Pick<Task, "text" | "done" | "list_key" | "position" | "color" | "notes" | "files" | "start_time" | "end_time">>;
 
 export type TaskActions = {
   addTask: (listKey: string, text: string) => void;
@@ -67,7 +72,7 @@ export function dateKey(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-const COLUMNS = "id,list_key,position,text,done,color,notes,files";
+const COLUMNS = "id,list_key,position,text,done,color,notes,files,start_time,end_time";
 
 /**
  * Loads the tasks for the given lists and exposes optimistic add / update /
@@ -112,7 +117,20 @@ export function useTasks(listKeys: string[]) {
     (listKey: string, text: string) => {
       const inList = tasksRef.current.filter((t) => t.list_key === listKey);
       const last = Math.max(0, ...inList.map((t) => t.position));
-      const task: Task = { id: crypto.randomUUID(), list_key: listKey, position: last + 1, text, done: false, color: null, notes: null, files: [] };
+      // "9:30 Dentist" on a day becomes a 9:30 task called "Dentist".
+      const timed = keyDate(listKey) ? parseLeadingTime(text) : null;
+      const task: Task = {
+        id: crypto.randomUUID(),
+        list_key: listKey,
+        position: last + 1,
+        text: timed ? timed.rest : text,
+        done: false,
+        color: null,
+        notes: null,
+        files: [],
+        start_time: timed ? timed.time : null,
+        end_time: null,
+      };
       tasksRef.current = [...tasksRef.current, task];
       setTasks((prev) => [...prev, task]);
       supabase
@@ -176,27 +194,41 @@ export function useTasks(listKeys: string[]) {
         if (error) return fail(error.message);
         last = data[0]?.position ?? 0;
       }
-      updateTask(id, { list_key: listKey, position: last + 1 });
+      updateTask(id, { list_key: listKey, position: last + 1, ...untimedIfSomeday(listKey) });
     },
     [keysId, fail, updateTask],
   );
 
   const previewMove = useCallback((id: string, listKey: string, index: number) => {
+    const self = tasksRef.current.find((t) => t.id === id);
+    if (!self) return;
+    const moved = { ...self, list_key: listKey, ...untimedIfSomeday(listKey) };
     const others = tasksIn(
       tasksRef.current.filter((t) => t.id !== id),
       listKey,
     );
-    const before = others[index - 1]?.position;
-    const after = others[index]?.position;
-    const position =
-      before === undefined
-        ? after === undefined
-          ? 1
-          : after - 1
-        : after === undefined
-          ? before + 1
-          : (before + after) / 2;
-    const next = tasksRef.current.map((t) => (t.id === id ? { ...t, list_key: listKey, position } : t));
+    let position: number;
+    if (moved.start_time) {
+      // A timed task's place within its day comes from its time.
+      if (self.list_key === listKey) return;
+      position = Math.max(0, ...others.map((t) => t.position)) + 1;
+    } else {
+      // Untimed tasks are placed among the untimed ones, below the timed.
+      const untimed = others.filter((t) => !t.start_time);
+      const i = Math.min(Math.max(index - (others.length - untimed.length), 0), untimed.length);
+      const before = untimed[i - 1]?.position;
+      const after = untimed[i]?.position;
+      position =
+        before === undefined
+          ? after === undefined
+            ? 1
+            : after - 1
+          : after === undefined
+            ? before + 1
+            : (before + after) / 2;
+    }
+    if (self.list_key === listKey && self.position === position) return;
+    const next = tasksRef.current.map((t) => (t.id === id ? { ...moved, position } : t));
     tasksRef.current = next;
     setTasks(next);
   }, []);
@@ -207,7 +239,7 @@ export function useTasks(listKeys: string[]) {
       if (!t || (t.list_key === from.list_key && t.position === from.position)) return;
       supabase
         ?.from("tasks")
-        .update({ list_key: t.list_key, position: t.position })
+        .update({ list_key: t.list_key, position: t.position, start_time: t.start_time, end_time: t.end_time })
         .eq("id", id)
         .then(({ error }) => error && fail(error.message));
     },
@@ -230,7 +262,23 @@ export function keyDate(listKey: string): Date | null {
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
 }
 
-/** Tasks of one list, in order. */
+/**
+ * Tasks of one list, in display order: timed tasks first, by start time;
+ * then untimed tasks in the order they were arranged.
+ */
 export function tasksIn(tasks: Task[], listKey: string): Task[] {
-  return tasks.filter((t) => t.list_key === listKey).sort((a, b) => a.position - b.position);
+  return tasks
+    .filter((t) => t.list_key === listKey)
+    .sort((a, b) => {
+      if (a.start_time && b.start_time) {
+        return a.start_time.slice(0, 5).localeCompare(b.start_time.slice(0, 5)) || a.position - b.position;
+      }
+      if (a.start_time || b.start_time) return a.start_time ? -1 : 1;
+      return a.position - b.position;
+    });
+}
+
+/** Someday lists have no dates, so a task moved there loses its time. */
+function untimedIfSomeday(listKey: string): Partial<Task> {
+  return keyDate(listKey) ? {} : { start_time: null, end_time: null };
 }

@@ -6,11 +6,12 @@ import ColorSheet from "./ColorSheet";
 import MoveSheet, { describeList } from "./MoveSheet";
 import NotesSheet from "./NotesSheet";
 import TaskMenu, { type MenuChoice } from "./TaskMenu";
+import TimeSheet from "./TimeSheet";
 import styles from "./Sheet.module.css";
 
 type Panel =
   | { kind: "menu"; task: Task; anchor: DOMRect }
-  | { kind: "notes" | "color" | "move"; task: Task };
+  | { kind: "notes" | "time" | "color" | "move"; task: Task };
 
 type Open = {
   openMenu: (task: Task, anchor: DOMRect) => void;
@@ -86,6 +87,10 @@ export function TaskPanelsProvider({
           onFilesChange={(files) => actions.updateTask(panel.task.id, { files })}
           onClose={close}
         />
+      )}
+
+      {panel?.kind === "time" && (
+        <TimeSheet task={panel.task} onSave={(patch) => actions.updateTask(panel.task.id, patch)} onClose={close} />
       )}
 
       {panel?.kind === "color" && (

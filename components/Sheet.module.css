@@ -263,3 +263,23 @@
 .attach {
   margin-right: auto;
 }
+
+.timeRow {
+  display: flex;
+  gap: 12px;
+}
+
+.timeField {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.date:disabled {
+  opacity: 0.5;
+}
