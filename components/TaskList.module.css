@@ -27,7 +27,9 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  cursor: text;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
   line-height: var(--row-height);
 }
 
@@ -41,14 +43,31 @@
   gap: 2px;
 }
 
-.task:hover .controls,
-.task:focus-within .controls {
+.selected {
+  background: var(--hover);
+}
+
+.selected .controls,
+.task:focus-visible .controls {
   display: flex;
 }
 
+/* Only devices with a real pointer get buttons on hover. */
+@media (hover: hover) {
+  .task:hover .controls {
+    display: flex;
+  }
+}
+
+.task:focus-visible {
+  outline: 2px solid var(--line);
+  outline-offset: -2px;
+}
+
 .iconButton {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
   border: none;
   border-radius: 4px;
   background: transparent;

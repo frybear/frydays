@@ -28,7 +28,7 @@ The anon (publishable) key is meant to be public; the row-level security policie
 
 ## Tasks
 
-Click an empty line to add a task (Enter adds another, Escape stops), click a task to edit it, and clear its text to delete it. Hover a task to tick it off or delete it.
+Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to select it, which shows its ✓ (done) and × (delete) buttons; on desktop, hovering shows them too. Double-click or double-tap a task to edit it; clearing its text deletes it.
 
 Drag a task to reorder it or move it to another day or list (on touch screens, press and hold first). Escape cancels a drag.
 
@@ -51,6 +51,7 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `lib/supabase.ts` – Supabase client (null when not configured)
 - `lib/tasks.ts` – task loading and optimistic add / edit / delete (`useTasks`)
 - `components/TaskList.tsx` – a list's lines, task rows and inline editing
+- `components/Selection.tsx` – which task is selected (tap to show its buttons)
 - `components/TaskDnd.tsx` – drag-and-drop between and within lists (dnd-kit)
 - `supabase/schema.sql` – database table and access rules
 - `components/AuthProvider.tsx`, `AuthGate.tsx`, `LoginForm.tsx` – session state and the login screen
