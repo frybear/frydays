@@ -1,0 +1,38 @@
+.day {
+  display: flex;
+  flex-direction: column;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--text);
+}
+
+.date {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.name {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.today {
+  border-bottom-color: var(--accent);
+}
+
+.today .date,
+.today .name {
+  color: var(--accent);
+}
+
+.past .heading {
+  opacity: 0.45;
+}

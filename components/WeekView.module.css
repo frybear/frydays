@@ -1,0 +1,71 @@
+.page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 32px 64px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.navButton,
+.todayButton {
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 8px;
+  height: 32px;
+  cursor: pointer;
+}
+
+.navButton {
+  width: 32px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.todayButton {
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.navButton:hover,
+.todayButton:hover {
+  background: var(--hover);
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.weekend {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+@media (max-width: 900px) {
+  .page {
+    padding: 16px;
+  }
+  .week {
+    grid-template-columns: 1fr;
+  }
+}

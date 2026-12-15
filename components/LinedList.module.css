@@ -1,0 +1,15 @@
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  height: var(--row-height);
+  border-bottom: 1px solid var(--line);
+  cursor: text;
+}
+
+.row:hover {
+  background: var(--hover);
+}
