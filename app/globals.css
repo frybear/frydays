@@ -49,6 +49,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
 button {
   font: inherit;
   color: inherit;

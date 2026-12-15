@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_TINT, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
+import { DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_TINT, FONTS, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
 import { TASK_COLORS } from "@/lib/tasks";
 import Sheet from "./Sheet";
 import sheet from "./Sheet.module.css";
@@ -89,6 +89,8 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
         onChange={(v) => update({ phoneView: v })}
       />
 
+      <Fonts />
+
       <TaskColors />
 
       <div className={sheet.buttonRow}>
@@ -97,6 +99,37 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
         </button>
       </div>
     </Sheet>
+  );
+}
+
+/** The font choices, each shown in its own font. */
+function Fonts() {
+  const { settings, update } = useSettings();
+  return (
+    <fieldset className={styles.group}>
+      <legend className={styles.legend}>Font</legend>
+      <div className={styles.fonts}>
+        {FONTS.map((f) => (
+          <label
+            key={f.value}
+            className={`${styles.option} ${styles.fontOption} ${settings.font === f.value ? styles.chosen : ""}`}
+            style={{ fontFamily: f.css }}
+          >
+            <input
+              type="radio"
+              name="font"
+              value={f.value}
+              checked={settings.font === f.value}
+              onChange={() => update({ font: f.value })}
+            />
+            <span>
+              <span className={styles.title}>{f.title}</span>
+              <span className={styles.detail}>{f.detail}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

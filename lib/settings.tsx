@@ -2,6 +2,9 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { TASK_COLORS } from "./tasks";
+import { FONTS, type FontName } from "./fontChoices";
+
+export { FONTS, type FontName };
 
 export type TaskColorName = (typeof TASK_COLORS)[number];
 
@@ -51,9 +54,11 @@ export type Settings = {
   tint: number;
   /** Custom names for task colors (only the renamed ones). */
   colorLabels: Partial<Record<TaskColorName, string>>;
+  /** The font everything is written in. */
+  font: FontName;
 };
 
-const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {} };
+const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system" };
 const STORAGE = "frydays:settings";
 
 type Ctx = { settings: Settings; update: (patch: Partial<Settings>) => void };
@@ -81,6 +86,13 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     }
     root.setProperty("--tint", `${settings.tint}%`);
   }, [settings.taskColors, settings.tint]);
+
+  useEffect(() => {
+    const font = FONTS.find((f) => f.value === settings.font);
+    const root = document.documentElement.style;
+    if (font && font.value !== "system") root.setProperty("--font", font.css);
+    else root.removeProperty("--font");
+  }, [settings.font]);
 
   const update = (patch: Partial<Settings>) =>
     setSettings((s) => {
