@@ -61,6 +61,38 @@ select {
   font-family: inherit;
 }
 
+/*
+ * Wallpaper (set in Settings): the picture or gradient fills the window
+ * behind everything, with the theme's background over it at
+ * --wallpaper-fade, so text stays readable.
+ */
+/* Lines and borders made from the text color, so they show on any picture. */
+html:root[data-wallpaper] {
+  --line: color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+html[data-wallpaper] body {
+  background: transparent; /* body's own background would cover the layers */
+}
+
+html[data-wallpaper] body::before,
+html[data-wallpaper] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+html[data-wallpaper] body::before {
+  background: var(--wallpaper, none) center / cover no-repeat;
+}
+
+html[data-wallpaper] body::after {
+  background: var(--bg);
+  opacity: var(--wallpaper-fade, 0.55);
+}
+
 button {
   font: inherit;
   color: inherit;

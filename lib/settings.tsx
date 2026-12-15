@@ -2,9 +2,10 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { TASK_COLORS } from "./tasks";
-import { FONTS, THEMES, type FontName, type ThemeName } from "./appearance";
+import { DEFAULT_FADE, FONTS, THEMES, WALLPAPERS, type FontName, type ThemeName, type WallpaperName } from "./appearance";
+import { loadWallpaper, showWallpaper } from "./wallpaper";
 
-export { FONTS, THEMES, type FontName, type ThemeName };
+export { DEFAULT_FADE, FONTS, THEMES, WALLPAPERS, type FontName, type ThemeName, type WallpaperName };
 
 export type TaskColorName = (typeof TASK_COLORS)[number];
 
@@ -58,9 +59,13 @@ export type Settings = {
   font: FontName;
   /** The color theme ("auto" follows the device's light/dark mode). */
   theme: ThemeName;
+  /** A built-in gradient, "custom" (a picture stored by lib/wallpaper), or none. */
+  wallpaper: WallpaperName;
+  /** How much of the theme's background covers the wallpaper, in percent. */
+  wallpaperFade: number;
 };
 
-const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system", theme: "auto" };
+const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system", theme: "auto", wallpaper: "none", wallpaperFade: DEFAULT_FADE };
 const STORAGE = "frydays:settings";
 
 type Ctx = { settings: Settings; update: (patch: Partial<Settings>) => void };
@@ -111,6 +116,36 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     dark.addEventListener("change", paintBar);
     return () => dark.removeEventListener("change", paintBar);
   }, [settings.theme]);
+
+  // The wallpaper (CSS in app/globals.css). A custom picture is read from
+  // this browser's storage; SettingsSheet shows a newly uploaded one itself.
+  useEffect(() => {
+    const root = document.documentElement;
+    const { wallpaper } = settings;
+    if (wallpaper === "none") {
+      delete root.dataset.wallpaper;
+      showWallpaper(null);
+      return;
+    }
+    root.dataset.wallpaper = "";
+    const preset = WALLPAPERS.find((w) => w.value === wallpaper);
+    if (preset) {
+      showWallpaper(null);
+      root.style.setProperty("--wallpaper", preset.css);
+    } else {
+      let current = true;
+      loadWallpaper()
+        .then((blob) => current && showWallpaper(blob))
+        .catch(() => {});
+      return () => {
+        current = false;
+      };
+    }
+  }, [settings.wallpaper]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--wallpaper-fade", String(settings.wallpaperFade / 100));
+  }, [settings.wallpaperFade]);
 
   const update = (patch: Partial<Settings>) =>
     setSettings((s) => {

@@ -1,7 +1,9 @@
 "use client";
 
-import { DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_TINT, FONTS, THEMES, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
+import { useEffect, useRef, useState } from "react";
+import { DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_FADE, DEFAULT_TINT, FONTS, THEMES, WALLPAPERS, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
 import { TASK_COLORS } from "@/lib/tasks";
+import { clearWallpaper, loadWallpaper, saveWallpaper, showWallpaper } from "@/lib/wallpaper";
 import Sheet from "./Sheet";
 import sheet from "./Sheet.module.css";
 import styles from "./SettingsSheet.module.css";
@@ -75,6 +77,8 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
     <Sheet label="Settings" title="Settings" subtitle="Saved on this device" onDismiss={onClose}>
       <Themes />
 
+      <Wallpaper />
+
       <Choice
         legend="Tapping a task"
         name="taskTap"
@@ -143,6 +147,136 @@ function Themes() {
           );
         })}
       </div>
+    </fieldset>
+  );
+}
+
+/** A built-in gradient or the user's own picture behind the planner. */
+function Wallpaper() {
+  const { settings, update } = useSettings();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  // A preview of the stored picture, for the "Your picture" tile.
+  const [thumb, setThumb] = useState<string | null>(null);
+  useEffect(() => {
+    let url: string | null = null;
+    loadWallpaper()
+      .then((blob) => {
+        if (blob) setThumb((url = URL.createObjectURL(blob)));
+      })
+      .catch(() => {});
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, []);
+
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const blob = await saveWallpaper(file);
+      setThumb((old) => {
+        if (old) URL.revokeObjectURL(old);
+        return URL.createObjectURL(blob);
+      });
+      showWallpaper(blob);
+      update({ wallpaper: "custom" });
+    } catch {
+      setProblem("Couldn't use that file. Try a JPEG or PNG picture.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    await clearWallpaper().catch(() => {});
+    if (thumb) URL.revokeObjectURL(thumb);
+    setThumb(null);
+    if (settings.wallpaper === "custom") update({ wallpaper: "none" });
+  };
+
+  const tile = (value: string, title: string, background: string | undefined, onPick: () => void) => (
+    <label key={value} className={`${styles.theme} ${settings.wallpaper === value ? styles.chosen : ""}`}>
+      <input
+        type="radio"
+        name="wallpaper"
+        className={styles.hiddenRadio}
+        checked={settings.wallpaper === value}
+        onChange={onPick}
+      />
+      <span className={`${styles.themePreview} ${styles.wallPreview}`} style={{ background }} aria-hidden>
+        {value === "none" && <span className={styles.wallNone} />}
+        {value === "custom" && !thumb && <span className={styles.wallPlus}>+</span>}
+      </span>
+      <span className={styles.themeName}>{title}</span>
+    </label>
+  );
+
+  return (
+    <fieldset className={styles.group}>
+      <legend className={styles.legend}>Wallpaper</legend>
+      <div className={styles.themes}>
+        {tile("none", "None", undefined, () => update({ wallpaper: "none" }))}
+        {WALLPAPERS.map((w) => tile(w.value, w.title, w.css, () => update({ wallpaper: w.value })))}
+        {tile(
+          "custom",
+          busy ? "Loading…" : "Your picture",
+          thumb ? `center / cover no-repeat url("${thumb}")` : undefined,
+          () => (thumb ? update({ wallpaper: "custom" }) : input.current?.click()),
+        )}
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        aria-label="Upload a wallpaper picture"
+        onChange={(e) => {
+          upload(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {problem && <p className={styles.hint}>{problem}</p>}
+      <div className={styles.wallActions}>
+        <button className={styles.reset} onClick={() => input.current?.click()} disabled={busy}>
+          {thumb ? "Choose a different picture" : "Upload a picture"}
+        </button>
+        {thumb && (
+          <button className={styles.reset} onClick={remove}>
+            Remove picture
+          </button>
+        )}
+      </div>
+      {settings.wallpaper !== "none" && (
+        <>
+          <label className={styles.slider}>
+            <span>Fade</span>
+            <input
+              type="range"
+              min={0}
+              max={90}
+              step={1}
+              value={settings.wallpaperFade}
+              aria-label="Wallpaper fade"
+              onChange={(e) => update({ wallpaperFade: Number(e.target.value) })}
+            />
+          </label>
+          <p className={styles.hint}>
+            How much of the theme covers the wallpaper. With a dark picture, a dark theme reads best.
+            {settings.wallpaperFade !== DEFAULT_FADE && (
+              <>
+                {" "}
+                <button className={styles.reset} onClick={() => update({ wallpaperFade: DEFAULT_FADE })}>
+                  Reset
+                </button>
+              </>
+            )}
+          </p>
+        </>
+      )}
+      <p className={styles.hint}>Pictures stay on this device and aren&apos;t uploaded anywhere.</p>
     </fieldset>
   );
 }
