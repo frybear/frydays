@@ -44,3 +44,6 @@ create trigger tasks_touch_updated_at before update on public.tasks
 
 -- Optional task color: a palette name such as "red" or "blue" (null = none).
 alter table public.tasks add column if not exists color text;
+
+-- Optional longer notes for a task, shown in its Notes panel (null = none).
+alter table public.tasks add column if not exists notes text;

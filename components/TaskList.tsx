@@ -3,9 +3,8 @@
 import { useRef, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { Task, TaskActions } from "@/lib/tasks";
-import { useColorTask } from "./ColorSheet";
-import { useMoveTask } from "./MoveSheet";
 import { useSelection } from "./Selection";
+import { useTaskPanels } from "./TaskPanels";
 import type { DropData } from "./TaskDnd";
 import styles from "./TaskList.module.css";
 
@@ -94,8 +93,7 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
   const drag = useDraggable({ id: task.id });
   const { setNodeRef: setDropRef } = useDroppable({ id: task.id, data: drop });
   const { selectedId, select } = useSelection();
-  const openMove = useMoveTask();
-  const openColor = useColorTask();
+  const { openMenu, openNotes } = useTaskPanels();
   const selected = selectedId === task.id;
   // Double-tap detection done by hand: mobile browsers don't reliably send
   // dblclick, but they do send a click per tap.
@@ -136,6 +134,20 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
       <span className={styles.text} title={task.text}>
         {task.text}
       </span>
+      {task.notes && (
+        <button
+          className={`${styles.iconButton} ${styles.noteIcon}`}
+          aria-label="Notes"
+          title={task.notes}
+          onClick={(e) => {
+            e.stopPropagation();
+            select(null);
+            openNotes(task);
+          }}
+        >
+          <NotesIcon />
+        </button>
+      )}
       <span className={styles.controls}>
         <button
           className={styles.iconButton}
@@ -149,38 +161,27 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
         </button>
         <button
           className={styles.iconButton}
-          aria-label="Color"
+          aria-label="More actions"
+          aria-haspopup="menu"
           onClick={(e) => {
             e.stopPropagation();
             select(null);
-            openColor(task);
+            openMenu(task, e.currentTarget.getBoundingClientRect());
           }}
         >
-          <span className={styles.colorDot} data-color={task.color ?? undefined} />
-        </button>
-        <button
-          className={styles.iconButton}
-          aria-label="Move to…"
-          onClick={(e) => {
-            e.stopPropagation();
-            select(null);
-            openMove(task);
-          }}
-        >
-          →
-        </button>
-        <button
-          className={styles.iconButton}
-          aria-label="Delete task"
-          onClick={(e) => {
-            e.stopPropagation();
-            actions.deleteTask(task.id);
-          }}
-        >
-          ×
+          ⋯
         </button>
       </span>
     </li>
+  );
+}
+
+/** Three short lines: the task has notes. */
+function NotesIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+      <path d="M2 3.5h10M2 7h10M2 10.5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
   );
 }
 

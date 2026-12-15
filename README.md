@@ -34,7 +34,7 @@ The anon (publishable) key is meant to be public; the row-level security policie
 
 ## Tasks
 
-Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to select it, which shows its ✓ (done) and × (delete) buttons; on desktop, hovering shows them too. Double-click or double-tap a task to edit it; clearing its text deletes it. The color button (○) gives a task a tint; the → button opens **Move to…**: today, tomorrow, a week later, any date, or a Someday list.
+Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to select it, which shows its ✓ (done) and ⋯ buttons; on desktop, hovering shows them too. Double-click or double-tap a task to edit its text; clearing it deletes the task. The ⋯ menu has **Notes** (longer details, kept out of the planner; a task with notes shows a small ≡ icon that opens them), **Color**, **Move to…** (today, tomorrow, a week later, any date, or a Someday list) and **Delete**.
 
 Drag a task to reorder it or move it to another day or list (on touch screens, press and hold first). Escape cancels a drag.
 
@@ -57,8 +57,11 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `lib/supabase.ts` – Supabase client (null when not configured)
 - `lib/tasks.ts` – task loading and optimistic add / edit / delete (`useTasks`)
 - `components/TaskList.tsx` – a list's lines, task rows and inline editing
+- `components/TaskPanels.tsx` – opens a task's ⋯ menu (`TaskMenu.tsx`) and its panels
+- `components/Sheet.tsx` – the shared panel frame
+- `components/NotesSheet.tsx` – task notes
 - `components/ColorSheet.tsx` – the task color picker (palette shades are in `app/globals.css`)
-- `components/MoveSheet.tsx` – the Move to… panel and its confirmation
+- `components/MoveSheet.tsx` – the Move to… panel
 - `components/Selection.tsx` – which task is selected (tap to show its buttons)
 - `components/TaskDnd.tsx` – drag-and-drop between and within lists (dnd-kit)
 - `supabase/schema.sql` – database table and access rules

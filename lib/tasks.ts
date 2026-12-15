@@ -11,9 +11,11 @@ export type Task = {
   done: boolean;
   /** A palette name from TASK_COLORS, or null for none. */
   color: string | null;
+  /** Longer free-text notes, or null. */
+  notes: string | null;
 };
 
-export type TaskPatch = Partial<Pick<Task, "text" | "done" | "list_key" | "position" | "color">>;
+export type TaskPatch = Partial<Pick<Task, "text" | "done" | "list_key" | "position" | "color" | "notes">>;
 
 export type TaskActions = {
   addTask: (listKey: string, text: string) => void;
@@ -53,7 +55,7 @@ export function dateKey(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-const COLUMNS = "id,list_key,position,text,done,color";
+const COLUMNS = "id,list_key,position,text,done,color,notes";
 
 /**
  * Loads the tasks for the given lists and exposes optimistic add / update /
@@ -98,7 +100,7 @@ export function useTasks(listKeys: string[]) {
     (listKey: string, text: string) => {
       const inList = tasksRef.current.filter((t) => t.list_key === listKey);
       const last = Math.max(0, ...inList.map((t) => t.position));
-      const task: Task = { id: crypto.randomUUID(), list_key: listKey, position: last + 1, text, done: false, color: null };
+      const task: Task = { id: crypto.randomUUID(), list_key: listKey, position: last + 1, text, done: false, color: null, notes: null };
       tasksRef.current = [...tasksRef.current, task];
       setTasks((prev) => [...prev, task]);
       supabase
