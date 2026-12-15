@@ -134,18 +134,19 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
       <span className={styles.text} title={task.text}>
         {task.text}
       </span>
-      {task.notes && (
+      {(task.notes || task.files?.length > 0) && (
         <button
           className={`${styles.iconButton} ${styles.noteIcon}`}
-          aria-label="Notes"
-          title={task.notes}
+          aria-label={task.files?.length ? `Notes and ${task.files.length} file(s)` : "Notes"}
+          title={[task.notes, task.files?.length ? `${task.files.length} file(s) attached` : ""].filter(Boolean).join("\n\n")}
           onClick={(e) => {
             e.stopPropagation();
             select(null);
             openNotes(task);
           }}
         >
-          <NotesIcon />
+          {task.notes && <NotesIcon />}
+          {task.files?.length > 0 && <ClipIcon />}
         </button>
       )}
       <span className={styles.controls}>
@@ -181,6 +182,22 @@ function NotesIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
       <path d="M2 3.5h10M2 7h10M2 10.5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A paperclip: the task has attached files. */
+function ClipIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+      <path
+        d="M9.5 4.5 5.2 8.8a1.1 1.1 0 0 0 1.6 1.6l4.6-4.6a2.3 2.3 0 0 0-3.2-3.2L3.5 7.3a3.4 3.4 0 0 0 4.8 4.8l3.2-3.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

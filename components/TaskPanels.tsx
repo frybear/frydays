@@ -83,6 +83,7 @@ export function TaskPanelsProvider({
         <NotesSheet
           task={panel.task}
           onSave={(notes) => actions.updateTask(panel.task.id, { notes })}
+          onFilesChange={(files) => actions.updateTask(panel.task.id, { files })}
           onClose={close}
         />
       )}

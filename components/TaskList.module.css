@@ -131,6 +131,10 @@
 
 .noteIcon {
   flex: none;
+  width: auto;
+  min-width: 28px;
+  gap: 2px;
+  padding: 0 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

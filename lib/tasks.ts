@@ -13,9 +13,21 @@ export type Task = {
   color: string | null;
   /** Longer free-text notes, or null. */
   notes: string | null;
+  /** Attached files, stored in the "attachments" storage bucket. */
+  files: TaskFile[];
 };
 
-export type TaskPatch = Partial<Pick<Task, "text" | "done" | "list_key" | "position" | "color" | "notes">>;
+export type TaskFile = {
+  /** Storage path: "<user id>/<task id>/<unique>-<name>". */
+  path: string;
+  name: string;
+  size: number;
+  type: string;
+};
+
+export const ATTACHMENTS_BUCKET = "attachments";
+
+export type TaskPatch = Partial<Pick<Task, "text" | "done" | "list_key" | "position" | "color" | "notes" | "files">>;
 
 export type TaskActions = {
   addTask: (listKey: string, text: string) => void;
@@ -55,7 +67,7 @@ export function dateKey(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-const COLUMNS = "id,list_key,position,text,done,color,notes";
+const COLUMNS = "id,list_key,position,text,done,color,notes,files";
 
 /**
  * Loads the tasks for the given lists and exposes optimistic add / update /
@@ -100,7 +112,7 @@ export function useTasks(listKeys: string[]) {
     (listKey: string, text: string) => {
       const inList = tasksRef.current.filter((t) => t.list_key === listKey);
       const last = Math.max(0, ...inList.map((t) => t.position));
-      const task: Task = { id: crypto.randomUUID(), list_key: listKey, position: last + 1, text, done: false, color: null, notes: null };
+      const task: Task = { id: crypto.randomUUID(), list_key: listKey, position: last + 1, text, done: false, color: null, notes: null, files: [] };
       tasksRef.current = [...tasksRef.current, task];
       setTasks((prev) => [...prev, task]);
       supabase
@@ -125,12 +137,22 @@ export function useTasks(listKeys: string[]) {
 
   const deleteTask = useCallback(
     (id: string) => {
+      const files = tasksRef.current.find((t) => t.id === id)?.files ?? [];
       setTasks((prev) => prev.filter((t) => t.id !== id));
       supabase
         ?.from("tasks")
         .delete()
         .eq("id", id)
-        .then(({ error }) => error && fail(error.message));
+        .then(({ error }) => {
+          if (error) return fail(error.message);
+          // Remove the task's attachments too, so they don't use up storage.
+          if (files.length) {
+            supabase!.storage
+              .from(ATTACHMENTS_BUCKET)
+              .remove(files.map((f) => f.path))
+              .then(({ error }) => error && setError(error.message));
+          }
+        });
     },
     [fail],
   );

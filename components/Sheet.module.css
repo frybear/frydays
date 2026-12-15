@@ -180,3 +180,86 @@
   justify-content: flex-end;
   gap: 8px;
 }
+
+.files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.fileUploading {
+  color: var(--muted);
+}
+
+.fileName {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fileName:hover .fileLabel {
+  text-decoration: underline;
+}
+
+.fileIcon {
+  color: var(--muted);
+}
+
+.fileLabel {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fileSize {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.fileRemove {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.fileRemove:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.errorText {
+  margin: 0;
+  font-size: 14px;
+  color: var(--accent);
+}
+
+/* "Attach files" sits on the left, apart from Cancel / Save. */
+.attach {
+  margin-right: auto;
+}

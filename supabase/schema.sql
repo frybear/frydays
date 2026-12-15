@@ -47,3 +47,19 @@ alter table public.tasks add column if not exists color text;
 
 -- Optional longer notes for a task, shown in its Notes panel (null = none).
 alter table public.tasks add column if not exists notes text;
+
+-- File attachments --------------------------------------------------------
+-- Each task keeps a small list of its files: [{ path, name, size, type }].
+alter table public.tasks add column if not exists files jsonb not null default '[]'::jsonb;
+
+-- A private storage bucket (50 MB per file, the free plan's maximum).
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('attachments', 'attachments', false, 52428800)
+on conflict (id) do nothing;
+
+-- Files live under "<user id>/<task id>/...": each user can only reach their own folder.
+drop policy if exists "Users manage their own attachments" on storage.objects;
+create policy "Users manage their own attachments" on storage.objects
+  for all to authenticated
+  using (bucket_id = 'attachments' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'attachments' and (storage.foldername(name))[1] = auth.uid()::text);

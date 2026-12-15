@@ -42,7 +42,7 @@ export default function TaskMenu({
           <span className={styles.icon} aria-hidden>
             ≡
           </span>
-          {task.notes ? "Edit notes" : "Add notes"}
+          {task.notes || task.files?.length ? "Notes & files" : "Add notes or files"}
         </button>
         <button role="menuitem" className={styles.item} onClick={() => onChoose("color")}>
           <span className={styles.icon} aria-hidden>

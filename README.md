@@ -26,6 +26,10 @@ Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with email +
 
 The anon (publishable) key is meant to be public; the row-level security policies are what protect the data.
 
+## Attachments
+
+Files attached to a task are stored in a private Supabase Storage bucket (`attachments`), under `<user id>/<task id>/`, and opened through links that expire after 5 minutes. Photos (JPEG, PNG, WebP) are scaled down to 2000px on their longer side before upload. Files are limited to 50 MB each, the free plan's maximum; the free plan includes 1 GB of storage in total. Deleting a task also deletes its files.
+
 ## Layouts
 
 - **Desktop** (wider than 1000px): the full week in six columns, Saturday and Sunday sharing the last one. The arrows move a week.
@@ -34,7 +38,7 @@ The anon (publishable) key is meant to be public; the row-level security policie
 
 ## Tasks
 
-Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to select it, which shows its ✓ (done) and ⋯ buttons; on desktop, hovering shows them too. Double-click or double-tap a task to edit its text; clearing it deletes the task. The ⋯ menu has **Notes** (longer details, kept out of the planner; a task with notes shows a small ≡ icon that opens them), **Color**, **Move to…** (today, tomorrow, a week later, any date, or a Someday list) and **Delete**.
+Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to select it, which shows its ✓ (done) and ⋯ buttons; on desktop, hovering shows them too. Double-click or double-tap a task to edit its text; clearing it deletes the task. The ⋯ menu has **Notes & files** (longer details and attachments, kept out of the planner; a task with notes or files shows a small ≡ / 📎 icon that opens them), **Color**, **Move to…** (today, tomorrow, a week later, any date, or a Someday list) and **Delete**.
 
 Drag a task to reorder it or move it to another day or list (on touch screens, press and hold first). Escape cancels a drag.
 
@@ -59,7 +63,8 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `components/TaskList.tsx` – a list's lines, task rows and inline editing
 - `components/TaskPanels.tsx` – opens a task's ⋯ menu (`TaskMenu.tsx`) and its panels
 - `components/Sheet.tsx` – the shared panel frame
-- `components/NotesSheet.tsx` – task notes
+- `components/NotesSheet.tsx` – task notes and attachments
+- `lib/attachments.ts` – photo shrinking, upload, open and remove
 - `components/ColorSheet.tsx` – the task color picker (palette shades are in `app/globals.css`)
 - `components/MoveSheet.tsx` – the Move to… panel
 - `components/Selection.tsx` – which task is selected (tap to show its buttons)
