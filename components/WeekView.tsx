@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { addDays, startOfWeek, weekDays, weekTitle } from "@/lib/dates";
+import { SOMEDAY_LISTS, dateKey, tasksIn, useTasks } from "@/lib/tasks";
 import { useAuth } from "./AuthProvider";
 import DayColumn from "./DayColumn";
 import Someday from "./Someday";
@@ -25,6 +26,20 @@ export default function WeekView() {
 
   const days = weekStart ? weekDays(weekStart) : [];
   const [mon, tue, wed, thu, fri, sat, sun] = days;
+  const listKeys = weekStart ? [...days.map(dateKey), ...SOMEDAY_LISTS.map((l) => l.key)] : [];
+  const { tasks, error, clearError, actions } = useTasks(listKeys);
+
+  const day = (d: Date, rows: number) => (
+    <DayColumn
+      key={dateKey(d)}
+      date={d}
+      today={today!}
+      listKey={dateKey(d)}
+      tasks={tasksIn(tasks, dateKey(d))}
+      rows={rows}
+      actions={actions}
+    />
+  );
 
   return (
     <main className={styles.page}>
@@ -57,19 +72,26 @@ export default function WeekView() {
         </nav>
       </header>
 
+      {error && (
+        <div className={styles.error} role="alert">
+          Couldn&apos;t sync tasks: {error}
+          <button className={styles.todayButton} onClick={clearError}>
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {weekStart && today && (
         <section className={styles.week}>
-          {[mon, tue, wed, thu, fri].map((d) => (
-            <DayColumn key={d.toISOString()} date={d} today={today} rows={WEEKDAY_ROWS} />
-          ))}
+          {[mon, tue, wed, thu, fri].map((d) => day(d, WEEKDAY_ROWS))}
           <div className={styles.weekend}>
-            <DayColumn date={sat} today={today} rows={WEEKEND_ROWS} />
-            <DayColumn date={sun} today={today} rows={WEEKEND_ROWS} />
+            {day(sat, WEEKEND_ROWS)}
+            {day(sun, WEEKEND_ROWS)}
           </div>
         </section>
       )}
 
-      <Someday />
+      <Someday tasks={tasks} actions={actions} />
     </main>
   );
 }

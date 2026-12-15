@@ -22,7 +22,15 @@ Sign-in uses [Supabase Auth](https://supabase.com/docs/guides/auth) with email +
 5. Local dev: copy `.env.example` to `.env.local` and fill both values in.
 6. GitHub: **Settings → Secrets and variables → Actions → Variables**, add `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
 
-The anon key is meant to be public; data is protected by Supabase row-level security, which will be set up when tasks are stored.
+7. **SQL Editor → New query**: paste and run `supabase/schema.sql`. It creates the `tasks` table with row-level security, so each account can only read and change its own tasks.
+
+The anon (publishable) key is meant to be public; the row-level security policies are what protect the data.
+
+## Tasks
+
+Click an empty line to add a task (Enter adds another, Escape stops), click a task to edit it, and clear its text to delete it. Hover a task to tick it off or delete it.
+
+Each task stores the list it belongs to (`list_key`: a date like `2026-12-15`, or `someday:ideas`) and a fractional `position`, so drag-and-drop can later move a task by changing just those two fields.
 
 ## Build
 
@@ -39,11 +47,13 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 ## Structure
 
 - `lib/supabase.ts` – Supabase client (null when not configured)
+- `lib/tasks.ts` – task loading and optimistic add / edit / delete (`useTasks`)
+- `components/TaskList.tsx` – a list's lines, task rows and inline editing
+- `supabase/schema.sql` – database table and access rules
 - `components/AuthProvider.tsx`, `AuthGate.tsx`, `LoginForm.tsx` – session state and the login screen
 
 - `app/` – Next.js App Router entry (`layout.tsx`, `page.tsx`, global styles)
 - `components/WeekView.tsx` – week header, navigation and the day grid
 - `components/DayColumn.tsx` – one day: date heading plus lined rows
 - `components/Someday.tsx` – undated lists below the week
-- `components/LinedList.tsx` – the empty notebook-style rows
 - `lib/dates.ts` – date helpers (weeks start on Monday)

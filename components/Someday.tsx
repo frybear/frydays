@@ -1,17 +1,16 @@
-import LinedList from "./LinedList";
+import { SOMEDAY_LISTS, tasksIn, type Task, type TaskActions } from "@/lib/tasks";
+import TaskList from "./TaskList";
 import styles from "./Someday.module.css";
 
-const LISTS = ["Someday", "Ideas", "Shopping", "Notes"];
-
 /** Undated lists shown below the week, for tasks without a day. */
-export default function Someday() {
+export default function Someday({ tasks, actions }: { tasks: Task[]; actions: TaskActions }) {
   return (
     <section className={styles.section}>
       <div className={styles.grid}>
-        {LISTS.map((name) => (
-          <div key={name}>
+        {SOMEDAY_LISTS.map(({ key, name }) => (
+          <div key={key}>
             <h2 className={styles.heading}>{name}</h2>
-            <LinedList rows={6} />
+            <TaskList listKey={key} tasks={tasksIn(tasks, key)} minRows={6} actions={actions} />
           </div>
         ))}
       </div>
