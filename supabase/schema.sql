@@ -104,6 +104,12 @@ create table if not exists public.push_keys (
 alter table public.push_keys enable row level security;
 revoke all on table public.push_keys from anon, authenticated;
 
+-- The send-reminders function signs in as the service role. It skips the
+-- access rules above, but newer Supabase projects still need these grants.
+grant select, insert on table public.push_keys to service_role;
+grant select, update on table public.tasks to service_role;
+grant select, delete on table public.push_subscriptions to service_role;
+
 -- Run the send-reminders function every minute.
 -- If you use a different Supabase project, change the URL to your project's.
 create extension if not exists pg_cron;
