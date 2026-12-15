@@ -162,3 +162,14 @@
   color: var(--accent);
   font-size: 14px;
 }
+
+.bellOn,
+.bellOff {
+  font-size: 14px;
+}
+
+/* Greyed out until notifications are turned on for this device. */
+.bellOff {
+  filter: grayscale(1);
+  opacity: 0.5;
+}

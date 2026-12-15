@@ -30,10 +30,13 @@ export const useTaskPanels = () => useContext(PanelsContext);
 export function TaskPanelsProvider({
   actions,
   today,
+  notificationsOn,
   children,
 }: {
   actions: TaskActions;
   today: Date | null;
+  /** Whether this device gets reminder notifications (for a hint in the Time panel). */
+  notificationsOn: boolean;
   children: React.ReactNode;
 }) {
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -90,7 +93,12 @@ export function TaskPanelsProvider({
       )}
 
       {panel?.kind === "time" && (
-        <TimeSheet task={panel.task} onSave={(patch) => actions.updateTask(panel.task.id, patch)} onClose={close} />
+        <TimeSheet
+          task={panel.task}
+          notificationsOn={notificationsOn}
+          onSave={(patch) => actions.updateTask(panel.task.id, patch)}
+          onClose={close}
+        />
       )}
 
       {panel?.kind === "color" && (

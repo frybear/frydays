@@ -20,6 +20,10 @@ export type Task = {
   start_time: string | null;
   /** Optional end time, only set together with start_time. */
   end_time: string | null;
+  /** Reminder: minutes before start_time (0 = at the start), or null for none. */
+  remind_offset: number | null;
+  /** When the reminder is due (UTC ISO), derived from the day, time and offset. */
+  remind_at: string | null;
 };
 
 export type TaskFile = {
@@ -32,7 +36,7 @@ export type TaskFile = {
 
 export const ATTACHMENTS_BUCKET = "attachments";
 
-export type TaskPatch = Partial<Pick<Task, "text" | "done" | "list_key" | "position" | "color" | "notes" | "files" | "start_time" | "end_time">>;
+export type TaskPatch = Partial<Pick<Task, "text" | "done" | "list_key" | "position" | "color" | "notes" | "files" | "start_time" | "end_time" | "remind_offset">>;
 
 export type TaskActions = {
   addTask: (listKey: string, text: string) => void;
@@ -72,7 +76,7 @@ export function dateKey(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-const COLUMNS = "id,list_key,position,text,done,color,notes,files,start_time,end_time";
+const COLUMNS = "id,list_key,position,text,done,color,notes,files,start_time,end_time,remind_offset,remind_at";
 
 /**
  * Loads the tasks for the given lists and exposes optimistic add / update /
@@ -130,6 +134,8 @@ export function useTasks(listKeys: string[]) {
         files: [],
         start_time: timed ? timed.time : null,
         end_time: null,
+        remind_offset: null,
+        remind_at: null,
       };
       tasksRef.current = [...tasksRef.current, task];
       setTasks((prev) => [...prev, task]);
@@ -143,10 +149,14 @@ export function useTasks(listKeys: string[]) {
 
   const updateTask = useCallback(
     (id: string, patch: TaskPatch) => {
-      setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+      const old = tasksRef.current.find((t) => t.id === id);
+      const full = withReminder(old, patch);
+      const next = tasksRef.current.map((t) => (t.id === id ? { ...t, ...full } : t));
+      tasksRef.current = next;
+      setTasks(next);
       supabase
         ?.from("tasks")
-        .update(patch)
+        .update(full)
         .eq("id", id)
         .then(({ error }) => error && fail(error.message));
     },
@@ -239,7 +249,13 @@ export function useTasks(listKeys: string[]) {
       if (!t || (t.list_key === from.list_key && t.position === from.position)) return;
       supabase
         ?.from("tasks")
-        .update({ list_key: t.list_key, position: t.position, start_time: t.start_time, end_time: t.end_time })
+        .update({
+          list_key: t.list_key,
+          position: t.position,
+          start_time: t.start_time,
+          end_time: t.end_time,
+          ...withReminder(t, { list_key: t.list_key }),
+        })
         .eq("id", id)
         .then(({ error }) => error && fail(error.message));
     },
@@ -276,6 +292,27 @@ export function tasksIn(tasks: Task[], listKey: string): Task[] {
       if (a.start_time || b.start_time) return a.start_time ? -1 : 1;
       return a.position - b.position;
     });
+}
+
+/** When a task's reminder is due, as a UTC ISO time, or null for none. */
+export function reminderTime(t: Pick<Task, "list_key" | "start_time" | "remind_offset">): string | null {
+  const day = keyDate(t.list_key);
+  if (!day || !t.start_time || t.remind_offset === null) return null;
+  const [h, m] = t.start_time.split(":").map(Number);
+  day.setHours(h, m, 0, 0); // the device's local time zone
+  return new Date(day.getTime() - t.remind_offset * 60_000).toISOString();
+}
+
+/**
+ * Adds the reminder columns to a patch when it changes something they depend
+ * on (day, time or offset): a fresh due time, and "not sent yet".
+ */
+function withReminder(old: Task | undefined, patch: TaskPatch): Record<string, unknown> {
+  if (!old || !("list_key" in patch || "start_time" in patch || "remind_offset" in patch)) return patch;
+  const merged = { ...old, ...patch };
+  // Without a time there is nothing to remind about.
+  const remind_offset = merged.start_time ? merged.remind_offset : null;
+  return { ...patch, remind_offset, remind_at: reminderTime({ ...merged, remind_offset }), reminded_at: null };
 }
 
 /** Someday lists have no dates, so a task moved there loses its time. */

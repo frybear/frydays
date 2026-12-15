@@ -68,3 +68,52 @@ create policy "Users manage their own attachments" on storage.objects
 -- Optional start and end time on a day's task (local time of day).
 alter table public.tasks add column if not exists start_time time;
 alter table public.tasks add column if not exists end_time time;
+
+-- Reminders (push notifications) ---------------------------------------------
+-- remind_offset: minutes before the start time (0 = at the start), or null.
+-- remind_at: when to notify (computed in the app from the day, time and offset).
+-- reminded_at: set by the send-reminders function once the notification went out.
+alter table public.tasks add column if not exists remind_offset integer;
+alter table public.tasks add column if not exists remind_at timestamptz;
+alter table public.tasks add column if not exists reminded_at timestamptz;
+create index if not exists tasks_due_reminders_idx on public.tasks (remind_at) where reminded_at is null;
+
+-- The devices (browsers / home-screen apps) each user turned notifications on for.
+create table if not exists public.push_subscriptions (
+  endpoint    text primary key,
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  p256dh      text not null,
+  auth        text not null,
+  created_at  timestamptz not null default now()
+);
+alter table public.push_subscriptions enable row level security;
+grant select, insert, update, delete on table public.push_subscriptions to authenticated;
+drop policy if exists "Users manage their own devices" on public.push_subscriptions;
+create policy "Users manage their own devices" on public.push_subscriptions
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- The keys that sign notifications. Created by the send-reminders function on
+-- first use. No access rules on purpose: only that server function can read it.
+create table if not exists public.push_keys (
+  id           integer primary key check (id = 1),
+  public_key   text not null,
+  private_key  text not null
+);
+alter table public.push_keys enable row level security;
+revoke all on table public.push_keys from anon, authenticated;
+
+-- Run the send-reminders function every minute.
+-- If you use a different Supabase project, change the URL to your project's.
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select cron.schedule(
+  'send-reminders',
+  '* * * * *',
+  $$ select net.http_post(
+       url := 'https://cgloahsgpcjgruovzoev.supabase.co/functions/v1/send-reminders',
+       headers := '{"Content-Type": "application/json"}'::jsonb,
+       body := '{}'::jsonb
+     ) $$
+);

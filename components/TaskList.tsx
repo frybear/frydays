@@ -136,7 +136,14 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
     >
       <span className={styles.text} title={task.text}>
         {task.start_time && (
-          <span className={styles.time}>{formatRange(task.start_time, task.end_time)}</span>
+          <span className={styles.time}>
+            {task.remind_offset !== null && !task.done && (
+              <span className={styles.bell} role="img" aria-label="Reminder set">
+                <BellIcon />
+              </span>
+            )}
+            {formatRange(task.start_time, task.end_time)}
+          </span>
         )}
         {task.text}
       </span>
@@ -188,6 +195,21 @@ function NotesIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
       <path d="M2 3.5h10M2 7h10M2 10.5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A small bell: the task has a reminder. */
+function BellIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden>
+      <path
+        d="M6 1.5a3 3 0 0 0-3 3v2.2L2 8.5h8L9 6.7V4.5a3 3 0 0 0-3-3ZM4.8 10a1.2 1.2 0 0 0 2.4 0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

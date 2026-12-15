@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { addDays, startOfWeek, weekDays, weekTitle } from "@/lib/dates";
 import { SOMEDAY_LISTS, dateKey, tasksIn, useTasks } from "@/lib/tasks";
+import { currentSubscription, registerServiceWorker } from "@/lib/push";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useAuth } from "./AuthProvider";
 import DayColumn from "./DayColumn";
+import NotificationsSheet from "./NotificationsSheet";
 import { SelectionProvider } from "./Selection";
 import Someday from "./Someday";
 import TaskDnd from "./TaskDnd";
@@ -45,6 +47,17 @@ export default function WeekView() {
     setToday(now);
     setCurrent(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
     if (localStorage.getItem(VIEW_STORAGE) === "week") setPhoneView("week");
+  }, []);
+
+  // Reminder notifications on this device: the service worker is registered
+  // on every visit, so the browser keeps delivering reminders.
+  const [notificationsOn, setNotificationsOn] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  useEffect(() => {
+    registerServiceWorker()?.catch(() => {});
+    currentSubscription()
+      .then((s) => setNotificationsOn(!!s))
+      .catch(() => {});
   }, []);
 
   const chooseView = (v: PhoneView) => {
@@ -135,6 +148,14 @@ export default function WeekView() {
               ))}
             </div>
           )}
+          <button
+            className={styles.navButton}
+            aria-label={notificationsOn ? "Notifications (on)" : "Notifications"}
+            title="Notifications"
+            onClick={() => setShowNotifications(true)}
+          >
+            <span className={notificationsOn ? styles.bellOn : styles.bellOff}>🔔</span>
+          </button>
           <button className={styles.todayButton} onClick={signOut}>
             Sign out
           </button>
@@ -151,7 +172,7 @@ export default function WeekView() {
       )}
 
       <SelectionProvider>
-        <TaskPanelsProvider actions={actions} today={today}>
+        <TaskPanelsProvider actions={actions} today={today} notificationsOn={notificationsOn}>
           <TaskDnd tasks={tasks} moves={moves} onDraggingChange={(d) => (dragging.current = d)}>
             {current && today && dayMode && (
               <section className={styles.dayView} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
@@ -193,6 +214,10 @@ export default function WeekView() {
           </TaskDnd>
         </TaskPanelsProvider>
       </SelectionProvider>
+
+      {showNotifications && (
+        <NotificationsSheet onChange={setNotificationsOn} onClose={() => setShowNotifications(false)} />
+      )}
     </main>
   );
 }

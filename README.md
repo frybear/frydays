@@ -30,6 +30,20 @@ The anon (publishable) key is meant to be public; the row-level security policie
 
 A task on a day can have a start time and an optional end time: use **Set time** in its ⋯ menu, or type the time first ("9:30 Dentist", "3pm Call mom", "14:00 Gym"). Timed tasks sort to the top of their day in time order; untimed tasks stay below in the order you arrange them. Someday lists have no dates, so a task moved there loses its time.
 
+## Reminders (push notifications)
+
+In a timed task's **Time** panel, choose a **Reminder** (at the start time, or 5 min to 1 day before). A small bell shows on tasks with a reminder. Turn notifications on per device with the 🔔 button in the header; on iPhone/iPad this only works from the Home Screen app (Safari → Share → Add to Home Screen).
+
+How it works: the app saves each reminder's due time (`remind_at`) with the task. The `send-reminders` Edge Function, run every minute by a `pg_cron` job, sends due reminders as Web Push notifications to the user's devices (`push_subscriptions`), and `public/sw.js` shows them. The function creates its signing (VAPID) keys on first use and keeps them in `push_keys`, which only it can read.
+
+One-time setup in the Supabase dashboard:
+
+1. **SQL Editor**: run the *Reminders* section of `supabase/schema.sql` (it also schedules the every-minute job; the URL in it is this project's).
+2. **Edge Functions → Deploy a new function → Via Editor**: name it `send-reminders`, paste `supabase/functions/send-reminders/index.ts`, and deploy.
+3. In that function's settings, turn **off** "Enforce JWT verification" (the cron job calls it without signing in; nothing it does is harmful to trigger).
+
+With the Supabase CLI instead: `supabase functions deploy send-reminders` (uses `supabase/config.toml`).
+
 ## Attachments
 
 Files attached to a task are stored in a private Supabase Storage bucket (`attachments`), under `<user id>/<task id>/`, and opened through links that expire after 5 minutes. Photos (JPEG, PNG, WebP) are scaled down to 2000px on their longer side before upload. Files are limited to 50 MB each, the free plan's maximum; the free plan includes 1 GB of storage in total. Deleting a task also deletes its files.
@@ -70,6 +84,8 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `components/NotesSheet.tsx` – task notes and attachments
 - `lib/time.ts` – time formatting and reading a typed time
 - `components/TimeSheet.tsx` – the Set time panel
+- `lib/push.ts`, `components/NotificationsSheet.tsx`, `public/sw.js` – turning notifications on and showing them
+- `supabase/functions/send-reminders/` – the Edge Function that sends due reminders
 - `lib/attachments.ts` – photo shrinking, upload, open and remove
 - `components/ColorSheet.tsx` – the task color picker (palette shades are in `app/globals.css`)
 - `components/MoveSheet.tsx` – the Move to… panel

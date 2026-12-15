@@ -283,3 +283,19 @@
 .date:disabled {
   opacity: 0.5;
 }
+
+.hint {
+  margin: -8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+select.date {
+  appearance: auto;
+}
+
+.body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}

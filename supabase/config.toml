@@ -1,0 +1,4 @@
+# Only used when deploying with the Supabase CLI. In the dashboard, turn off
+# "Enforce JWT verification" for the send-reminders function instead.
+[functions.send-reminders]
+verify_jwt = false
