@@ -56,7 +56,9 @@ Files attached to a task are stored in a private Supabase Storage bucket (`attac
 
 ## Tasks
 
-Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to edit it; clearing its text deletes the task. Each task shows a ✓ (done) and a ⋯ button. In **⚙ Settings** (saved per device) you can switch to *Select it first*: a tap selects a task and shows its buttons (hovering shows them on desktop), and a double tap edits it, and pick a **font** (System, or the rounded Nunito, Quicksand, Comfortaa and Fredoka, handwritten Patrick Hand, or the serif Lora). The ⋯ menu has **Notes & files** (longer details and attachments, kept out of the planner; a task with notes or files shows a small ≡ / 📎 icon that opens them), **Color** (each color has a name: Urgent, Important, Waiting, Health, Work, Personal and Optional by default, renamable in ⚙ Settings), **Move to…** (today, tomorrow, a week later, any date, or a Someday list) and **Delete**.
+The **lists below the week** (Someday, Ideas, Shopping and Notes to start with) are yours to change: **+ New list** adds one, and a list's ⋯ renames it, moves it earlier or later, or deletes it (with its tasks, after asking). They're stored in your account (the `lists` table), so every device shows the same ones. When there are more than fit, the row scrolls sideways (‹ › buttons, a trackpad, or a swipe); on a phone in the *All days* layout they're stacked instead.
+
+Click an empty line to add a task (Enter adds another, Escape stops). Click or tap a task to edit it; clearing its text deletes the task. Each task shows a ✓ (done) and a ⋯ button. In **⚙ Settings** (saved per device) you can switch to *Select it first*: a tap selects a task and shows its buttons (hovering shows them on desktop), and a double tap edits it; pick a **theme** (Match device, Light, Dark, Lavender, Twilight, Mint, Peach or Midnight; defined in `lib/appearance.ts`) and a **font** (System, or the rounded Nunito, Quicksand, Comfortaa and Fredoka, handwritten Patrick Hand, or the serif Lora). The ⋯ menu has **Notes & files** (longer details and attachments, kept out of the planner; a task with notes or files shows a small ≡ / 📎 icon that opens them), **Color** (each color has a name: Urgent, Important, Waiting, Health, Work, Personal and Optional by default, renamable in ⚙ Settings), **Move to…** (today, tomorrow, a week later, any date, or a Someday list) and **Delete**.
 
 Drag a task to reorder it or move it to another day or list (on touch screens, press and hold first). Escape cancels a drag.
 
@@ -99,6 +101,6 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `app/` – Next.js App Router entry (`layout.tsx`, `page.tsx`, global styles)
 - `components/WeekView.tsx` – week header, navigation and the day grid
 - `components/DayColumn.tsx` – one day: date heading plus lined rows
-- `components/Someday.tsx` – undated lists below the week
+- `lib/lists.tsx`, `components/Someday.tsx`, `components/ListSheet.tsx` – the undated lists below the week (stored in the `lists` table; tasks refer to a list by its unchanging `key`)
 - `lib/useMediaQuery.ts` – picks the phone layout
 - `lib/dates.ts` – date helpers (weeks start on Monday)

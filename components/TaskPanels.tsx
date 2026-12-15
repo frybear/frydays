@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import type { Task, TaskActions } from "@/lib/tasks";
 import ColorSheet from "./ColorSheet";
 import MoveSheet, { describeList } from "./MoveSheet";
+import { useLists } from "@/lib/lists";
 import NotesSheet from "./NotesSheet";
 import TaskMenu, { type MenuChoice } from "./TaskMenu";
 import TimeSheet from "./TimeSheet";
@@ -39,6 +40,7 @@ export function TaskPanelsProvider({
   notificationsOn: boolean;
   children: React.ReactNode;
 }) {
+  const { lists } = useLists();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const close = () => setPanel(null);
@@ -118,7 +120,7 @@ export function TaskPanelsProvider({
           today={today}
           onMove={(listKey) => {
             actions.moveTo(panel.task.id, listKey);
-            setNotice(`Moved to ${describeList(listKey)}`);
+            setNotice(`Moved to ${describeList(listKey, lists)}`);
             close();
           }}
           onClose={close}

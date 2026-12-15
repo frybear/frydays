@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import { addDays } from "@/lib/dates";
-import { SOMEDAY_LISTS, dateKey, keyDate, type Task } from "@/lib/tasks";
+import { dateKey, keyDate, type Task } from "@/lib/tasks";
+import { useLists, type List } from "@/lib/lists";
 import Sheet from "./Sheet";
 import styles from "./Sheet.module.css";
 
 /** A list key as people read it: "Wed, Dec 16" or "Ideas". */
-export function describeList(listKey: string): string {
+export function describeList(listKey: string, lists: List[]): string {
   const d = keyDate(listKey);
   if (d) return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-  return SOMEDAY_LISTS.find((l) => l.key === listKey)?.name ?? listKey;
+  return lists.find((l) => l.key === listKey)?.name ?? listKey;
 }
 
 /** "Move to…": today, tomorrow, a week later, any date, or a someday list. */
@@ -25,6 +26,7 @@ export default function MoveSheet({
   onMove: (listKey: string) => void;
   onClose: () => void;
 }) {
+  const { lists } = useLists();
   const [picked, setPicked] = useState(keyDate(task.list_key) ? task.list_key : dateKey(today));
   const base = keyDate(task.list_key) ?? today;
   const quick = [
@@ -44,7 +46,7 @@ export default function MoveSheet({
             onClick={() => onMove(q.key)}
           >
             {q.label}
-            <span className={styles.chipSub}>{describeList(q.key)}</span>
+            <span className={styles.chipSub}>{describeList(q.key, lists)}</span>
           </button>
         ))}
       </div>
@@ -67,7 +69,7 @@ export default function MoveSheet({
       </div>
 
       <div className={styles.chips}>
-        {SOMEDAY_LISTS.map((l) => (
+        {lists.map((l) => (
           <button
             key={l.key}
             className={styles.chip}

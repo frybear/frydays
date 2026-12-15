@@ -123,3 +123,29 @@ select cron.schedule(
        body := '{}'::jsonb
      ) $$
 );
+
+-- ---------------------------------------------------------------------------
+-- Custom undated lists (the row below the week): rename, add, delete, reorder.
+-- Tasks point at a list by its key ("someday:..."), which never changes, so
+-- renaming a list doesn't touch its tasks. The app creates the four built-in
+-- lists (Someday, Ideas, Shopping, Notes) the first time it finds none.
+-- ---------------------------------------------------------------------------
+create table if not exists public.lists (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  key         text not null,
+  name        text not null,
+  position    double precision not null,
+  created_at  timestamptz not null default now(),
+  unique (user_id, key)
+);
+
+grant select, insert, update, delete on table public.lists to authenticated;
+
+alter table public.lists enable row level security;
+
+drop policy if exists "Users manage their own lists" on public.lists;
+create policy "Users manage their own lists" on public.lists
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());

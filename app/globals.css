@@ -5,6 +5,9 @@
   --line: #e7e8ec;
   --accent: #e5484d;
   --hover: #f4f5f7;
+  /* For delete buttons and errors; stays red in every theme. */
+  --danger: #e5484d;
+  color-scheme: light;
   --row-height: 34px;
   /*
    * Task colors: one base color per name, mixed with the page background
@@ -22,8 +25,11 @@
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
+/* Dark mode when the theme is "Match device" (other themes: lib/appearance.ts). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --danger: #ff6369;
     --bg: #17181b;
     --text: #e8e9ec;
     --muted: #7d828c;

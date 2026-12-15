@@ -62,7 +62,8 @@ export type TaskMoves = {
  */
 export const TASK_COLORS = ["red", "orange", "yellow", "green", "blue", "purple", "gray"] as const;
 
-export const SOMEDAY_LISTS = [
+/** The undated lists a new account starts with (see lib/lists.tsx). */
+export const DEFAULT_LISTS = [
   { key: "someday:someday", name: "Someday" },
   { key: "someday:ideas", name: "Ideas" },
   { key: "someday:shopping", name: "Shopping" },

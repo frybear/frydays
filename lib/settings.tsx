@@ -2,9 +2,9 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { TASK_COLORS } from "./tasks";
-import { FONTS, type FontName } from "./fontChoices";
+import { FONTS, THEMES, type FontName, type ThemeName } from "./appearance";
 
-export { FONTS, type FontName };
+export { FONTS, THEMES, type FontName, type ThemeName };
 
 export type TaskColorName = (typeof TASK_COLORS)[number];
 
@@ -56,9 +56,11 @@ export type Settings = {
   colorLabels: Partial<Record<TaskColorName, string>>;
   /** The font everything is written in. */
   font: FontName;
+  /** The color theme ("auto" follows the device's light/dark mode). */
+  theme: ThemeName;
 };
 
-const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system" };
+const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system", theme: "auto" };
 const STORAGE = "frydays:settings";
 
 type Ctx = { settings: Settings; update: (patch: Partial<Settings>) => void };
@@ -93,6 +95,22 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     if (font && font.value !== "system") root.setProperty("--font", font.css);
     else root.removeProperty("--font");
   }, [settings.font]);
+
+  // The theme: an attribute that selects its colors (see lib/appearance.ts).
+  // The browser's bar color follows the page background.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (settings.theme === "auto") delete root.dataset.theme;
+    else root.dataset.theme = settings.theme;
+    const paintBar = () => {
+      const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", bg));
+    };
+    paintBar();
+    const dark = window.matchMedia("(prefers-color-scheme: dark)");
+    dark.addEventListener("change", paintBar);
+    return () => dark.removeEventListener("change", paintBar);
+  }, [settings.theme]);
 
   const update = (patch: Partial<Settings>) =>
     setSettings((s) => {

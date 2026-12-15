@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { fontVariables } from "@/lib/fonts";
-import { fontScript } from "@/lib/fontChoices";
+import { appearanceScript, themeCss } from "@/lib/appearance";
 
 export const metadata: Metadata = {
   title: "Frydays",
@@ -17,7 +17,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={fontVariables} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: fontScript }} />
+        <style dangerouslySetInnerHTML={{ __html: themeCss }} />
+        <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
         {/* Relative links, so they work under the GitHub Pages /frydays/ path. */}
         <link rel="manifest" href="manifest.webmanifest" />
         <link rel="apple-touch-icon" href="apple-touch-icon.png" />

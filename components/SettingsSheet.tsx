@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_TINT, FONTS, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
+import { DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_TINT, FONTS, THEMES, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
 import { TASK_COLORS } from "@/lib/tasks";
 import Sheet from "./Sheet";
 import sheet from "./Sheet.module.css";
@@ -73,6 +73,8 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet label="Settings" title="Settings" subtitle="Saved on this device" onDismiss={onClose}>
+      <Themes />
+
       <Choice
         legend="Tapping a task"
         name="taskTap"
@@ -99,6 +101,49 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
         </button>
       </div>
     </Sheet>
+  );
+}
+
+const LIGHT = THEMES[1].vars;
+const DARK = THEMES[2].vars;
+
+/** Color themes, each shown as a tiny planner in its colors. */
+function Themes() {
+  const { settings, update } = useSettings();
+  return (
+    <fieldset className={styles.group}>
+      <legend className={styles.legend}>Theme</legend>
+      <div className={styles.themes}>
+        {THEMES.map((t) => {
+          const v = t.vars ?? LIGHT;
+          return (
+            <label key={t.value} className={`${styles.theme} ${settings.theme === t.value ? styles.chosen : ""}`}>
+              <input
+                type="radio"
+                name="theme"
+                className={styles.hiddenRadio}
+                value={t.value}
+                checked={settings.theme === t.value}
+                onChange={() => update({ theme: t.value })}
+              />
+              <span
+                className={styles.themePreview}
+                style={{
+                  background: t.vars ? v.bg : `linear-gradient(135deg, ${LIGHT.bg} 50%, ${DARK.bg} 50%)`,
+                  borderColor: v.line,
+                }}
+                aria-hidden
+              >
+                <span className={styles.themeDay} style={{ borderColor: v.accent }} />
+                <span className={styles.themeTask} style={{ background: t.vars ? v.text : DARK.text, opacity: 0.55 }} />
+                <span className={styles.themeTask} style={{ background: t.vars ? v.muted : DARK.muted, width: "45%" }} />
+              </span>
+              <span className={styles.themeName}>{t.title}</span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 

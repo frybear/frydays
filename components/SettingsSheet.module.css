@@ -52,6 +52,75 @@
   font-weight: 400;
 }
 
+.themes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.theme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* The chosen theme: a ring around its preview and a darker name. */
+.theme.chosen .themePreview {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.theme.chosen .themeName {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.theme:focus-within {
+  outline: 2px solid var(--muted);
+  outline-offset: 1px;
+}
+
+.hiddenRadio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A tiny planner: a day heading underlined in the accent, and two tasks. */
+.themePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 8px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+
+.themeDay {
+  height: 6px;
+  margin-bottom: 2px;
+  border-bottom: 2px solid;
+}
+
+.themeTask {
+  height: 4px;
+  width: 70%;
+  border-radius: 2px;
+}
+
+.themeName {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
 .fonts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));

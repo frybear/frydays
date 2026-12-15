@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { addDays, startOfWeek, weekDays, weekTitle } from "@/lib/dates";
-import { SOMEDAY_LISTS, dateKey, tasksIn, useTasks } from "@/lib/tasks";
+import { dateKey, tasksIn, useTasks } from "@/lib/tasks";
+import { useLists } from "@/lib/lists";
 import { currentSubscription, registerServiceWorker } from "@/lib/push";
 import { useSettings } from "@/lib/settings";
 import { useMediaQuery } from "@/lib/useMediaQuery";
@@ -41,6 +42,7 @@ export default function WeekView() {
   // Phones show all days stacked, or one day at a time (a setting).
   const { settings } = useSettings();
   const dayMode = phone && settings.phoneView === "day";
+  const { lists } = useLists();
 
   useEffect(() => {
     const now = new Date();
@@ -64,7 +66,7 @@ export default function WeekView() {
   const days = weekStart ? weekDays(weekStart) : [];
   const [mon, tue, wed, thu, fri, sat, sun] = days;
   // The whole week is loaded even on a phone, so swiping within it is instant.
-  const listKeys = weekStart ? [...days.map(dateKey), ...SOMEDAY_LISTS.map((l) => l.key)] : [];
+  const listKeys = weekStart ? [...days.map(dateKey), ...lists.map((l) => l.key)] : [];
   const { tasks, error, clearError, actions, moves } = useTasks(listKeys);
 
   const step = (dir: 1 | -1) => {
@@ -198,7 +200,12 @@ export default function WeekView() {
               </section>
             )}
 
-            <Someday tasks={tasks} actions={actions} rows={phone ? PHONE_SOMEDAY_ROWS : SOMEDAY_ROWS} />
+            <Someday
+              tasks={tasks}
+              actions={actions}
+              rows={phone ? PHONE_SOMEDAY_ROWS : SOMEDAY_ROWS}
+              layout={phone && !dayMode ? "stack" : "row"}
+            />
           </TaskDnd>
         </TaskPanelsProvider>
       </SelectionProvider>
