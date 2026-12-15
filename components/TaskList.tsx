@@ -142,58 +142,68 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
         selected ? styles.selected : ""
       } ${tapEdits ? styles.alwaysControls : ""} ${drag.isDragging ? styles.placeholder : ""}`}
     >
-      <span className={styles.text} title={task.text}>
-        {task.start_time && (
-          <span className={styles.time}>
-            {task.remind_offset !== null && !task.done && (
-              <span className={styles.bell} role="img" aria-label="Reminder set">
-                <BellIcon />
+      {/*
+        While dragged, the row is only the gap where the task will land, so
+        it renders empty. Its content is added back on drop (rather than
+        hidden and shown with CSS, which some browsers failed to repaint,
+        leaving the text invisible after a move).
+      */}
+      {!drag.isDragging && (
+        <>
+          <span className={styles.text} title={task.text}>
+            {task.start_time && (
+              <span className={styles.time}>
+                {task.remind_offset !== null && !task.done && (
+                  <span className={styles.bell} role="img" aria-label="Reminder set">
+                    <BellIcon />
+                  </span>
+                )}
+                {formatRange(task.start_time, task.end_time)}
               </span>
             )}
-            {formatRange(task.start_time, task.end_time)}
+            {task.text}
           </span>
-        )}
-        {task.text}
-      </span>
-      {(task.notes || task.files?.length > 0) && (
-        <button
-          className={`${styles.iconButton} ${styles.noteIcon}`}
-          aria-label={task.files?.length ? `Notes and ${task.files.length} file(s)` : "Notes"}
-          title={[task.notes, task.files?.length ? `${task.files.length} file(s) attached` : ""].filter(Boolean).join("\n\n")}
-          onClick={(e) => {
-            e.stopPropagation();
-            select(null);
-            openNotes(task);
-          }}
-        >
-          {task.notes && <NotesIcon />}
-          {task.files?.length > 0 && <ClipIcon />}
-        </button>
+          {(task.notes || task.files?.length > 0) && (
+            <button
+              className={`${styles.iconButton} ${styles.noteIcon}`}
+              aria-label={task.files?.length ? `Notes and ${task.files.length} file(s)` : "Notes"}
+              title={[task.notes, task.files?.length ? `${task.files.length} file(s) attached` : ""].filter(Boolean).join("\n\n")}
+              onClick={(e) => {
+                e.stopPropagation();
+                select(null);
+                openNotes(task);
+              }}
+            >
+              {task.notes && <NotesIcon />}
+              {task.files?.length > 0 && <ClipIcon />}
+            </button>
+          )}
+          <span className={styles.controls}>
+            <button
+              className={styles.iconButton}
+              aria-label={task.done ? "Mark not done" : "Mark done"}
+              onClick={(e) => {
+                e.stopPropagation();
+                actions.updateTask(task.id, { done: !task.done });
+              }}
+            >
+              {task.done ? "↺" : "✓"}
+            </button>
+            <button
+              className={styles.iconButton}
+              aria-label="More actions"
+              aria-haspopup="menu"
+              onClick={(e) => {
+                e.stopPropagation();
+                select(null);
+                openMenu(task, e.currentTarget.getBoundingClientRect());
+              }}
+            >
+              ⋯
+            </button>
+          </span>
+        </>
       )}
-      <span className={styles.controls}>
-        <button
-          className={styles.iconButton}
-          aria-label={task.done ? "Mark not done" : "Mark done"}
-          onClick={(e) => {
-            e.stopPropagation();
-            actions.updateTask(task.id, { done: !task.done });
-          }}
-        >
-          {task.done ? "↺" : "✓"}
-        </button>
-        <button
-          className={styles.iconButton}
-          aria-label="More actions"
-          aria-haspopup="menu"
-          onClick={(e) => {
-            e.stopPropagation();
-            select(null);
-            openMenu(task, e.currentTarget.getBoundingClientRect());
-          }}
-        >
-          ⋯
-        </button>
-      </span>
     </li>
   );
 }

@@ -102,10 +102,6 @@
   background: var(--hover);
 }
 
-.placeholder > * {
-  visibility: hidden;
-}
-
 /* The copy of the task that follows the pointer. */
 .overlay {
   padding: 0 8px;
