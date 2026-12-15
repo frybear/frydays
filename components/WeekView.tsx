@@ -6,6 +6,7 @@ import { SOMEDAY_LISTS, dateKey, tasksIn, useTasks } from "@/lib/tasks";
 import { useAuth } from "./AuthProvider";
 import DayColumn from "./DayColumn";
 import Someday from "./Someday";
+import TaskDnd from "./TaskDnd";
 import styles from "./WeekView.module.css";
 
 const WEEKDAY_ROWS = 10;
@@ -27,7 +28,7 @@ export default function WeekView() {
   const days = weekStart ? weekDays(weekStart) : [];
   const [mon, tue, wed, thu, fri, sat, sun] = days;
   const listKeys = weekStart ? [...days.map(dateKey), ...SOMEDAY_LISTS.map((l) => l.key)] : [];
-  const { tasks, error, clearError, actions } = useTasks(listKeys);
+  const { tasks, error, clearError, actions, moves } = useTasks(listKeys);
 
   const day = (d: Date, rows: number) => (
     <DayColumn
@@ -81,17 +82,19 @@ export default function WeekView() {
         </div>
       )}
 
-      {weekStart && today && (
-        <section className={styles.week}>
-          {[mon, tue, wed, thu, fri].map((d) => day(d, WEEKDAY_ROWS))}
-          <div className={styles.weekend}>
-            {day(sat, WEEKEND_ROWS)}
-            {day(sun, WEEKEND_ROWS)}
-          </div>
-        </section>
-      )}
+      <TaskDnd tasks={tasks} moves={moves}>
+        {weekStart && today && (
+          <section className={styles.week}>
+            {[mon, tue, wed, thu, fri].map((d) => day(d, WEEKDAY_ROWS))}
+            <div className={styles.weekend}>
+              {day(sat, WEEKEND_ROWS)}
+              {day(sun, WEEKEND_ROWS)}
+            </div>
+          </section>
+        )}
 
-      <Someday tasks={tasks} actions={actions} />
+        <Someday tasks={tasks} actions={actions} />
+      </TaskDnd>
     </main>
   );
 }

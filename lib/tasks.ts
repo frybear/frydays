@@ -19,6 +19,16 @@ export type TaskActions = {
   deleteTask: (id: string) => void;
 };
 
+/** Used by drag-and-drop: preview moves locally, then save or undo. */
+export type TaskMoves = {
+  /** Local only: put a task at `index` of `listKey` (index counted without the task). */
+  previewMove: (id: string, listKey: string, index: number) => void;
+  /** Save a task's current list and position if they differ from `from`. */
+  saveMove: (id: string, from: Task) => void;
+  /** Undo previews by restoring an earlier snapshot. */
+  restore: (snapshot: Task[]) => void;
+};
+
 export const SOMEDAY_LISTS = [
   { key: "someday:someday", name: "Someday" },
   { key: "someday:ideas", name: "Ideas" },
@@ -113,8 +123,47 @@ export function useTasks(listKeys: string[]) {
     [fail],
   );
 
+  const previewMove = useCallback((id: string, listKey: string, index: number) => {
+    const others = tasksIn(
+      tasksRef.current.filter((t) => t.id !== id),
+      listKey,
+    );
+    const before = others[index - 1]?.position;
+    const after = others[index]?.position;
+    const position =
+      before === undefined
+        ? after === undefined
+          ? 1
+          : after - 1
+        : after === undefined
+          ? before + 1
+          : (before + after) / 2;
+    const next = tasksRef.current.map((t) => (t.id === id ? { ...t, list_key: listKey, position } : t));
+    tasksRef.current = next;
+    setTasks(next);
+  }, []);
+
+  const saveMove = useCallback(
+    (id: string, from: Task) => {
+      const t = tasksRef.current.find((x) => x.id === id);
+      if (!t || (t.list_key === from.list_key && t.position === from.position)) return;
+      supabase
+        ?.from("tasks")
+        .update({ list_key: t.list_key, position: t.position })
+        .eq("id", id)
+        .then(({ error }) => error && fail(error.message));
+    },
+    [fail],
+  );
+
+  const restore = useCallback((snapshot: Task[]) => {
+    tasksRef.current = snapshot;
+    setTasks(snapshot);
+  }, []);
+
   const actions: TaskActions = { addTask, updateTask, deleteTask };
-  return { tasks, loading, error, clearError: () => setError(null), actions };
+  const moves: TaskMoves = { previewMove, saveMove, restore };
+  return { tasks, loading, error, clearError: () => setError(null), actions, moves };
 }
 
 /** Tasks of one list, in order. */

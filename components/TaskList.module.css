@@ -72,3 +72,26 @@
   font: inherit;
   padding: 0;
 }
+
+.task {
+  touch-action: manipulation;
+}
+
+/* The gap where a dragged task will land. */
+.placeholder {
+  background: var(--hover);
+}
+
+.placeholder > * {
+  visibility: hidden;
+}
+
+/* The copy of the task that follows the pointer. */
+.overlay {
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  cursor: grabbing;
+}

@@ -30,7 +30,9 @@ The anon (publishable) key is meant to be public; the row-level security policie
 
 Click an empty line to add a task (Enter adds another, Escape stops), click a task to edit it, and clear its text to delete it. Hover a task to tick it off or delete it.
 
-Each task stores the list it belongs to (`list_key`: a date like `2026-12-15`, or `someday:ideas`) and a fractional `position`, so drag-and-drop can later move a task by changing just those two fields.
+Drag a task to reorder it or move it to another day or list (on touch screens, press and hold first). Escape cancels a drag.
+
+Each task stores the list it belongs to (`list_key`: a date like `2026-12-15`, or `someday:ideas`) and a fractional `position`, so a drag only changes those two fields: the new position is the midpoint between the tasks it lands between.
 
 ## Build
 
@@ -49,6 +51,7 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `lib/supabase.ts` – Supabase client (null when not configured)
 - `lib/tasks.ts` – task loading and optimistic add / edit / delete (`useTasks`)
 - `components/TaskList.tsx` – a list's lines, task rows and inline editing
+- `components/TaskDnd.tsx` – drag-and-drop between and within lists (dnd-kit)
 - `supabase/schema.sql` – database table and access rules
 - `components/AuthProvider.tsx`, `AuthGate.tsx`, `LoginForm.tsx` – session state and the login screen
 

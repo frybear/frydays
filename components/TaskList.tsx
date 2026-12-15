@@ -1,7 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { Task, TaskActions } from "@/lib/tasks";
+import type { DropData } from "./TaskDnd";
 import styles from "./TaskList.module.css";
 
 type Props = {
@@ -22,9 +24,11 @@ export default function TaskList({ listKey, tasks, minRows, actions }: Props) {
 
   const used = tasks.length + (adding ? 1 : 0);
   const fillers = Math.max(minRows - used, 1); // always one empty line to click
+  const drop: DropData = { type: "list", listKey };
+  const { setNodeRef } = useDroppable({ id: `list:${listKey}`, data: drop });
 
   return (
-    <ul className={styles.list}>
+    <ul className={styles.list} ref={setNodeRef}>
       {tasks.map((task) =>
         task.id === editingId ? (
           <li key={task.id} className={styles.row}>
@@ -80,8 +84,24 @@ export default function TaskList({ listKey, tasks, minRows, actions }: Props) {
 }
 
 function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; actions: TaskActions }) {
+  // The row is both draggable and a drop target (dropping onto a task
+  // places the dragged one above or below it).
+  const drop: DropData = { type: "task", listKey: task.list_key };
+  const drag = useDraggable({ id: task.id });
+  const { setNodeRef: setDropRef } = useDroppable({ id: task.id, data: drop });
+
   return (
-    <li className={`${styles.row} ${styles.task} ${task.done ? styles.done : ""}`}>
+    <li
+      ref={(el) => {
+        drag.setNodeRef(el);
+        setDropRef(el);
+      }}
+      {...drag.attributes}
+      {...drag.listeners}
+      className={`${styles.row} ${styles.task} ${task.done ? styles.done : ""} ${
+        drag.isDragging ? styles.placeholder : ""
+      }`}
+    >
       <span className={styles.text} onClick={onEdit} title={task.text}>
         {task.text}
       </span>
