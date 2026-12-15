@@ -17,9 +17,11 @@ type Panel =
 type Open = {
   openMenu: (task: Task, anchor: DOMRect) => void;
   openNotes: (task: Task) => void;
+  /** Show a short confirmation at the bottom of the screen. */
+  notify: (message: string) => void;
 };
 
-const PanelsContext = createContext<Open>({ openMenu: () => {}, openNotes: () => {} });
+const PanelsContext = createContext<Open>({ openMenu: () => {}, openNotes: () => {}, notify: () => {} });
 
 /** Opens a task's ⋯ menu or its notes. */
 export const useTaskPanels = () => useContext(PanelsContext);
@@ -61,6 +63,7 @@ export function TaskPanelsProvider({
   const open: Open = {
     openMenu: (task, anchor) => setPanel({ kind: "menu", task, anchor }),
     openNotes: (task) => setPanel({ kind: "notes", task }),
+    notify: setNotice,
   };
 
   function choose(task: Task, choice: MenuChoice) {

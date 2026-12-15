@@ -63,9 +63,11 @@ export type Settings = {
   wallpaper: WallpaperName;
   /** How much of the theme's background covers the wallpaper, in percent. */
   wallpaperFade: number;
+  /** Whether the month calendar is shown above the week. */
+  showCalendar: boolean;
 };
 
-const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system", theme: "auto", wallpaper: "none", wallpaperFade: DEFAULT_FADE };
+const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system", theme: "auto", wallpaper: "none", wallpaperFade: DEFAULT_FADE, showCalendar: false };
 const STORAGE = "frydays:settings";
 
 type Ctx = { settings: Settings; update: (patch: Partial<Settings>) => void };

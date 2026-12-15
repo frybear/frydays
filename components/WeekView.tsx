@@ -9,6 +9,7 @@ import { useSettings } from "@/lib/settings";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useAuth } from "./AuthProvider";
 import DayColumn from "./DayColumn";
+import MonthCalendar from "./MonthCalendar";
 import NotificationsSheet from "./NotificationsSheet";
 import SettingsSheet from "./SettingsSheet";
 import { SelectionProvider } from "./Selection";
@@ -40,7 +41,7 @@ export default function WeekView() {
   // Which way the phone view last moved, for the slide-in animation.
   const [slide, setSlide] = useState<"next" | "prev" | null>(null);
   // Phones show all days stacked, or one day at a time (a setting).
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
   const dayMode = phone && settings.phoneView === "day";
   const { lists } = useLists();
 
@@ -131,6 +132,15 @@ export default function WeekView() {
             ›
           </button>
           <button
+            className={`${styles.navButton} ${settings.showCalendar ? styles.pressed : ""}`}
+            aria-label="Month calendar"
+            aria-pressed={settings.showCalendar}
+            title="Month calendar"
+            onClick={() => update({ showCalendar: !settings.showCalendar })}
+          >
+            <CalendarIcon />
+          </button>
+          <button
             className={styles.navButton}
             aria-label={notificationsOn ? "Notifications (on)" : "Notifications"}
             title="Notifications"
@@ -169,7 +179,22 @@ export default function WeekView() {
             onDraggingChange={(d) => (dragging.current = d)}
             onEdge={step}
             unit={unit}
+            moveTo={actions.moveTo}
           >
+            {current && today && settings.showCalendar && (
+              <MonthCalendar
+                current={current}
+                today={today}
+                tasks={tasks}
+                onPick={(d) => {
+                  setSlide(null);
+                  setCurrent(d);
+                  // On a phone, get the calendar out of the way of the chosen week/day.
+                  if (phone) update({ showCalendar: false });
+                }}
+              />
+            )}
+
             {current && today && dayMode && (
               <section className={styles.dayView} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
                 <div
@@ -222,5 +247,18 @@ export default function WeekView() {
         <NotificationsSheet onChange={setNotificationsOn} onClose={() => setShowNotifications(false)} />
       )}
     </main>
+  );
+}
+
+/** A small calendar page. */
+function CalendarIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden style={{ verticalAlign: "middle" }}>
+      <rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="5.5" cy="9.5" r="0.9" fill="currentColor" />
+      <circle cx="8" cy="9.5" r="0.9" fill="currentColor" />
+      <circle cx="10.5" cy="9.5" r="0.9" fill="currentColor" />
+    </svg>
   );
 }

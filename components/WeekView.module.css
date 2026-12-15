@@ -53,6 +53,12 @@
   background: var(--hover);
 }
 
+/* A toggle that's on (the month calendar). */
+.pressed {
+  background: var(--hover);
+  border-color: var(--text);
+}
+
 .week {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

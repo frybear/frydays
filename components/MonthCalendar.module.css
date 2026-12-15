@@ -1,0 +1,155 @@
+.calendar {
+  margin-bottom: 28px;
+  max-width: 760px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.month {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.nav {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.nav:hover {
+  background: var(--hover);
+}
+
+.error {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.weekday {
+  padding-bottom: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  height: 52px;
+  padding: 5px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.day:hover {
+  border-color: var(--line);
+}
+
+/* The week shown below. */
+.inWeek {
+  background: var(--hover);
+}
+
+.outside {
+  color: var(--muted);
+}
+
+.outside .dots {
+  opacity: 0.5;
+}
+
+.date {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.today .date {
+  color: var(--accent);
+}
+
+/* A task being dragged over the day: drop to move it here. */
+.over {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+}
+
+/* One per task, in its color (uncolored tasks get a neutral gray). */
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.dot[data-color] {
+  background: var(--task-base);
+}
+
+/* Done tasks: hollow. */
+.doneDot {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+  opacity: 0.7;
+}
+
+.doneDot[data-color] {
+  box-shadow: inset 0 0 0 1.5px var(--task-base);
+}
+
+.more {
+  font-size: 10px;
+  line-height: 7px;
+  color: var(--muted);
+}
+
+@media (max-width: 700px) {
+  .calendar {
+    margin-bottom: 20px;
+  }
+  .day {
+    height: 46px;
+    padding: 4px;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+  }
+  .dots {
+    gap: 2px;
+  }
+}

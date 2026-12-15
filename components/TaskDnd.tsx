@@ -11,15 +11,22 @@ import {
   useSensor,
   useSensors,
   type CollisionDetection,
+  type DragEndEvent,
   type DragMoveEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { tasksIn, type Task, type TaskMoves } from "@/lib/tasks";
+import { describeList } from "./MoveSheet";
+import { useTaskPanels } from "./TaskPanels";
 import styles from "./TaskList.module.css";
 import edgeStyles from "./TaskDnd.module.css";
 
-// Droppables are either a task row or a whole list (for empty lines).
-export type DropData = { type: "task"; listKey: string } | { type: "list"; listKey: string };
+// Droppables are a task row, a whole list (for empty lines), or a day in
+// the month calendar (drop there to move the task to the end of that day).
+export type DropData =
+  | { type: "task"; listKey: string }
+  | { type: "list"; listKey: string }
+  | { type: "day"; listKey: string };
 
 // Prefer the task row under the pointer; fall back to the list it is in.
 const collision: CollisionDetection = (args) => {
@@ -51,6 +58,7 @@ export default function TaskDnd({
   onDraggingChange,
   onEdge,
   unit = "week",
+  moveTo,
   children,
 }: {
   tasks: Task[];
@@ -61,6 +69,8 @@ export default function TaskDnd({
   onEdge?: (dir: -1 | 1) => void;
   /** What a flip moves by, for the edge labels. */
   unit?: "week" | "day";
+  /** Moves a task to the end of a list (for drops on the month calendar). */
+  moveTo?: (id: string, listKey: string) => void;
   children: React.ReactNode;
 }) {
   const sensors = useSensors(
@@ -70,6 +80,7 @@ export default function TaskDnd({
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
   );
   const [dragging, setDragging] = useState<Task | null>(null);
+  const { notify } = useTaskPanels();
   const start = useRef<{ task: Task; snapshot: Task[]; x: number; y: number; flipped: boolean } | null>(null);
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
@@ -123,7 +134,7 @@ export default function TaskDnd({
     }
     if (!over || over.id === active.id) return;
     const data = over.data.current as DropData | undefined;
-    if (!data) return;
+    if (!data || data.type === "day") return; // calendar days: handled on drop
 
     const current = tasksRef.current;
     const self = current.find((t) => t.id === active.id);
@@ -157,8 +168,16 @@ export default function TaskDnd({
     setTimeout(() => onDraggingChange?.(false), 0);
   }
 
-  function onDragEnd() {
-    if (start.current) moves.saveMove(start.current.task.id, start.current.task);
+  function onDragEnd(e: DragEndEvent) {
+    const from = start.current?.task;
+    const data = e.over?.data.current as DropData | undefined;
+    if (from && data?.type === "day") {
+      // Dropped on a calendar day: to the end of that day, which may not be loaded.
+      const now = tasksRef.current.find((t) => t.id === from.id);
+      if (now?.list_key === data.listKey) moves.saveMove(from.id, from);
+      else moveTo?.(from.id, data.listKey);
+      if (from.list_key !== data.listKey) notify(`Moved to ${describeList(data.listKey, [])}`);
+    } else if (from) moves.saveMove(from.id, from);
     finish();
   }
 
