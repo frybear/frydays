@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -16,6 +16,7 @@ import {
 } from "@dnd-kit/core";
 import { tasksIn, type Task, type TaskMoves } from "@/lib/tasks";
 import styles from "./TaskList.module.css";
+import edgeStyles from "./TaskDnd.module.css";
 
 // Droppables are either a task row or a whole list (for empty lines).
 export type DropData = { type: "task"; listKey: string } | { type: "list"; listKey: string };
@@ -27,10 +28,17 @@ const collision: CollisionDetection = (args) => {
   return task ? [task] : hits.slice(0, 1);
 };
 
-function clientY(e: Event): number {
-  if ("touches" in e) return (e as TouchEvent).touches[0]?.clientY ?? 0;
-  return (e as MouseEvent).clientY;
+function clientPoint(e: Event): { x: number; y: number } {
+  const p = "touches" in e ? (e as TouchEvent).touches[0] : (e as MouseEvent);
+  return { x: p?.clientX ?? 0, y: p?.clientY ?? 0 };
 }
+
+/** How long a task is held at a screen edge before the page flips. */
+const EDGE_DELAY = 600;
+/** While still held there, flip again this often. */
+const EDGE_REPEAT = 1000;
+/** Width of the edge zones: 10% of the window, at most 64px. */
+const edgeWidth = () => Math.min(64, window.innerWidth * 0.1);
 
 /**
  * Drag-and-drop for tasks. While dragging, the task is moved in local state
@@ -41,12 +49,18 @@ export default function TaskDnd({
   tasks,
   moves,
   onDraggingChange,
+  onEdge,
+  unit = "week",
   children,
 }: {
   tasks: Task[];
   moves: TaskMoves;
   /** Told when a drag starts and ends (e.g. to ignore swipes meanwhile). */
   onDraggingChange?: (dragging: boolean) => void;
+  /** Flip to the previous (-1) or next (1) page while dragging. */
+  onEdge?: (dir: -1 | 1) => void;
+  /** What a flip moves by, for the edge labels. */
+  unit?: "week" | "day";
   children: React.ReactNode;
 }) {
   const sensors = useSensors(
@@ -56,21 +70,58 @@ export default function TaskDnd({
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
   );
   const [dragging, setDragging] = useState<Task | null>(null);
-  const start = useRef<{ task: Task; snapshot: Task[]; y: number } | null>(null);
+  const start = useRef<{ task: Task; snapshot: Task[]; x: number; y: number; flipped: boolean } | null>(null);
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
+
+  // Holding the task at the left/right edge flips to the previous/next week
+  // (or day), so it can be dropped there.
+  const [edge, setEdge] = useState<-1 | 1 | null>(null);
+  const edgeRef = useRef<-1 | 1 | null>(null);
+  const edgeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onEdgeRef = useRef(onEdge);
+  onEdgeRef.current = onEdge;
+  const stopEdge = () => {
+    if (edgeTimer.current) clearTimeout(edgeTimer.current);
+    edgeTimer.current = null;
+  };
+  const enterEdge = (dir: -1 | 1 | null) => {
+    if (dir === edgeRef.current) return;
+    stopEdge();
+    edgeRef.current = dir;
+    setEdge(dir);
+    if (!dir) return;
+    const flip = (delay: number) => {
+      edgeTimer.current = setTimeout(() => {
+        if (start.current) start.current.flipped = true;
+        onEdgeRef.current?.(dir);
+        flip(EDGE_REPEAT);
+      }, delay);
+    };
+    flip(EDGE_DELAY);
+  };
+  useEffect(() => stopEdge, []);
 
   function onDragStart(e: DragStartEvent) {
     const task = tasksRef.current.find((t) => t.id === e.active.id);
     if (!task) return;
-    start.current = { task, snapshot: tasksRef.current, y: clientY(e.activatorEvent) };
+    start.current = { task, snapshot: tasksRef.current, ...clientPoint(e.activatorEvent), flipped: false };
+    moves.pin(task.id);
     setDragging(task);
     onDraggingChange?.(true);
   }
 
   function onDragMove(e: DragMoveEvent) {
     const { over, active } = e;
-    if (!over || !start.current || over.id === active.id) return;
+    if (!start.current) return;
+    if (onEdge) {
+      const x = start.current.x + e.delta.x;
+      const w = edgeWidth();
+      const dir = x < w ? -1 : x > window.innerWidth - w ? 1 : null;
+      enterEdge(dir);
+      if (dir) return; // over an edge: don't preview a spot under it
+    }
+    if (!over || over.id === active.id) return;
     const data = over.data.current as DropData | undefined;
     if (!data) return;
 
@@ -97,6 +148,10 @@ export default function TaskDnd({
 
   function finish() {
     start.current = null;
+    stopEdge();
+    edgeRef.current = null;
+    setEdge(null);
+    moves.pin(null);
     setDragging(null);
     // Cleared after the touchend that ended the drag has been seen.
     setTimeout(() => onDraggingChange?.(false), 0);
@@ -108,7 +163,13 @@ export default function TaskDnd({
   }
 
   function onDragCancel() {
-    if (start.current) moves.restore(start.current.snapshot);
+    if (start.current) {
+      // After flipping pages the snapshot is of another week: reload instead.
+      if (start.current.flipped) {
+        moves.pin(null);
+        moves.reload();
+      } else moves.restore(start.current.snapshot);
+    }
     finish();
   }
 
@@ -135,6 +196,16 @@ export default function TaskDnd({
           </div>
         )}
       </DragOverlay>
+      {dragging && onEdge && (
+        <>
+          <div className={`${edgeStyles.edge} ${edgeStyles.prev} ${edge === -1 ? edgeStyles.active : ""}`} aria-hidden>
+            <span>‹ Previous {unit}</span>
+          </div>
+          <div className={`${edgeStyles.edge} ${edgeStyles.next} ${edge === 1 ? edgeStyles.active : ""}`} aria-hidden>
+            <span>Next {unit} ›</span>
+          </div>
+        </>
+      )}
     </DndContext>
   );
 }

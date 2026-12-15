@@ -163,7 +163,13 @@ export default function WeekView() {
 
       <SelectionProvider>
         <TaskPanelsProvider actions={actions} today={today} notificationsOn={notificationsOn}>
-          <TaskDnd tasks={tasks} moves={moves} onDraggingChange={(d) => (dragging.current = d)}>
+          <TaskDnd
+            tasks={tasks}
+            moves={moves}
+            onDraggingChange={(d) => (dragging.current = d)}
+            onEdge={step}
+            unit={unit}
+          >
             {current && today && dayMode && (
               <section className={styles.dayView} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
                 <div

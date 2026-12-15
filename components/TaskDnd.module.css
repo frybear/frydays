@@ -1,0 +1,54 @@
+/*
+ * Edge zones shown while dragging a task: hold it over one to flip to the
+ * previous / next week (or day). Width matches edgeWidth() in TaskDnd.tsx.
+ */
+.edge {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 40;
+  width: min(64px, 10vw);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 150ms;
+}
+
+/* The label sits on a small pill, so it reads over whatever is beneath. */
+.edge span {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  padding: 10px 4px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.prev {
+  left: 0;
+  border-right: 1px dashed var(--line);
+}
+
+.prev span {
+  transform: rotate(180deg);
+}
+
+.next {
+  right: 0;
+  border-left: 1px dashed var(--line);
+}
+
+/* Held over: about to flip. */
+.active {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--text);
+}
+
+.active span {
+  border-color: var(--accent);
+}

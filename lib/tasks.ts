@@ -54,6 +54,13 @@ export type TaskMoves = {
   saveMove: (id: string, from: Task) => void;
   /** Undo previews by restoring an earlier snapshot. */
   restore: (snapshot: Task[]) => void;
+  /**
+   * Keep a task (the one being dragged) when other lists load, e.g. while a
+   * drag flips to another week; null to stop.
+   */
+  pin: (id: string | null) => void;
+  /** Load the shown lists again from the server (dropping local previews). */
+  reload: () => void;
 };
 
 /**
@@ -93,15 +100,30 @@ export function useTasks(listKeys: string[]) {
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
 
+  // The task being dragged, kept across loads (see TaskMoves.pin).
+  const pinned = useRef<string | null>(null);
+  // Only the latest load counts, so quickly flipping weeks can't show an
+  // older week's answer last.
+  const loadId = useRef(0);
+
   const load = useCallback(async () => {
     if (!supabase || !keysId) return;
+    const id = ++loadId.current;
     const { data, error } = await supabase
       .from("tasks")
       .select(COLUMNS)
       .in("list_key", keysId.split("|"))
       .order("position");
+    if (id !== loadId.current) return;
     if (error) setError(error.message);
-    else setTasks(data as Task[]);
+    else {
+      // The dragged task stays as it is locally (it may be previewed in
+      // a list, or come from a week no longer shown).
+      const keep = pinned.current && tasksRef.current.find((t) => t.id === pinned.current);
+      const next = keep ? [...(data as Task[]).filter((t) => t.id !== keep.id), keep] : (data as Task[]);
+      tasksRef.current = next;
+      setTasks(next);
+    }
     setLoading(false);
   }, [keysId]);
 
@@ -269,7 +291,11 @@ export function useTasks(listKeys: string[]) {
   }, []);
 
   const actions: TaskActions = { addTask, updateTask, deleteTask, moveTo };
-  const moves: TaskMoves = { previewMove, saveMove, restore };
+  const pin = useCallback((id: string | null) => {
+    pinned.current = id;
+  }, []);
+
+  const moves: TaskMoves = { previewMove, saveMove, restore, pin, reload: load };
   return { tasks, loading, error, clearError: () => setError(null), actions, moves };
 }
 
