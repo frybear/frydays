@@ -13,9 +13,15 @@ export type Settings = {
    * "select": select it (showing its buttons); double-click/tap edits.
    */
   taskTap: "edit" | "select";
+  /**
+   * Layout on phone-sized screens:
+   * "week": all days of the week stacked, each as tall as its tasks.
+   * "day": one day at a time; swipe left/right to change day.
+   */
+  phoneView: "week" | "day";
 };
 
-const DEFAULTS: Settings = { taskTap: "edit" };
+const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week" };
 const STORAGE = "frydays:settings";
 
 type Ctx = { settings: Settings; update: (patch: Partial<Settings>) => void };

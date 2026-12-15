@@ -80,29 +80,6 @@
   }
 }
 
-.toggle {
-  display: flex;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.toggleButton {
-  height: 30px;
-  padding: 0 12px;
-  border: none;
-  background: transparent;
-  font-size: 14px;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.toggleOn {
-  background: var(--hover);
-  color: var(--text);
-  font-weight: 600;
-}
-
 /* Phone week view: days stacked, only as tall as their tasks. */
 .phoneWeek {
   overflow: hidden;

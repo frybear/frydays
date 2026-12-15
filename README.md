@@ -52,7 +52,7 @@ Files attached to a task are stored in a private Supabase Storage bucket (`attac
 
 - **Desktop** (wider than 1000px): the full week in six columns, Saturday and Sunday sharing the last one. The arrows move a week.
 - **Tablet** (700–1000px): the week in two rows of three columns.
-- **Phone** (700px and narrower): a Day / Week switch in the header (remembered on the device). Day shows one day at a time; Week stacks the days with just one empty line each. Swipe left or right, or use the arrows, to move by a day or a week.
+- **Phone** (700px and narrower): by default all days of the week, stacked, each with just one empty line to add to. In **⚙ Settings → Phone layout** you can switch to *One day at a time*. Swipe left or right, or use the arrows, to move by a week (or a day).
 
 ## Tasks
 

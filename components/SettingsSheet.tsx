@@ -18,30 +18,75 @@ const TAP_OPTIONS: { value: Settings["taskTap"]; title: string; detail: string }
   },
 ];
 
+const PHONE_OPTIONS: { value: Settings["phoneView"]; title: string; detail: string }[] = [
+  {
+    value: "week",
+    title: "All days",
+    detail: "The whole week, one day under another. Swipe or use the arrows to change week.",
+  },
+  {
+    value: "day",
+    title: "One day at a time",
+    detail: "Less clutter. Swipe left or right, or use the arrows, to change day.",
+  },
+];
+
+/** A group of radio-button cards for one setting. */
+function Choice<T extends string>({
+  legend,
+  note,
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  note?: string;
+  name: string;
+  options: { value: T; title: string; detail: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <fieldset className={styles.group}>
+      <legend className={styles.legend}>
+        {legend}
+        {note && <span className={styles.note}> · {note}</span>}
+      </legend>
+      {options.map((o) => (
+        <label key={o.value} className={`${styles.option} ${value === o.value ? styles.chosen : ""}`}>
+          <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
+          <span>
+            <span className={styles.title}>{o.title}</span>
+            <span className={styles.detail}>{o.detail}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 /** Per-device preferences. Changes apply immediately. */
 export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   const { settings, update } = useSettings();
 
   return (
     <Sheet label="Settings" title="Settings" subtitle="Saved on this device" onDismiss={onClose}>
-      <fieldset className={styles.group}>
-        <legend className={styles.legend}>Tapping a task</legend>
-        {TAP_OPTIONS.map((o) => (
-          <label key={o.value} className={`${styles.option} ${settings.taskTap === o.value ? styles.chosen : ""}`}>
-            <input
-              type="radio"
-              name="taskTap"
-              value={o.value}
-              checked={settings.taskTap === o.value}
-              onChange={() => update({ taskTap: o.value })}
-            />
-            <span>
-              <span className={styles.title}>{o.title}</span>
-              <span className={styles.detail}>{o.detail}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <Choice
+        legend="Tapping a task"
+        name="taskTap"
+        options={TAP_OPTIONS}
+        value={settings.taskTap}
+        onChange={(v) => update({ taskTap: v })}
+      />
+      <Choice
+        legend="Phone layout"
+        note="screens up to 700px wide"
+        name="phoneView"
+        options={PHONE_OPTIONS}
+        value={settings.phoneView}
+        onChange={(v) => update({ phoneView: v })}
+      />
 
       <div className={sheet.buttonRow}>
         <button className={sheet.primary} onClick={onClose}>

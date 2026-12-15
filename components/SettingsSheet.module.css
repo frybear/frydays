@@ -47,3 +47,7 @@
   line-height: 1.4;
   color: var(--muted);
 }
+
+.note {
+  font-weight: 400;
+}

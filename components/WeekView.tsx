@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { addDays, startOfWeek, weekDays, weekTitle } from "@/lib/dates";
 import { SOMEDAY_LISTS, dateKey, tasksIn, useTasks } from "@/lib/tasks";
 import { currentSubscription, registerServiceWorker } from "@/lib/push";
+import { useSettings } from "@/lib/settings";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useAuth } from "./AuthProvider";
 import DayColumn from "./DayColumn";
@@ -22,8 +23,6 @@ const PHONE_WEEK_ROWS = 1; // phone week view: just one empty line per day to ad
 const PHONE_SOMEDAY_ROWS = 3;
 const SOMEDAY_ROWS = 6;
 
-const VIEW_STORAGE = "frydays:phoneView";
-type PhoneView = "day" | "week";
 
 // A horizontal swipe longer than this (px), and mostly sideways, changes day.
 const SWIPE_MIN = 60;
@@ -39,15 +38,14 @@ export default function WeekView() {
   const [current, setCurrent] = useState<Date | null>(null);
   // Which way the phone view last moved, for the slide-in animation.
   const [slide, setSlide] = useState<"next" | "prev" | null>(null);
-  // Phones show one day at a time, or the week stacked; remembered per device.
-  const [phoneView, setPhoneView] = useState<PhoneView>("day");
-  const dayMode = phone && phoneView === "day";
+  // Phones show all days stacked, or one day at a time (a setting).
+  const { settings } = useSettings();
+  const dayMode = phone && settings.phoneView === "day";
 
   useEffect(() => {
     const now = new Date();
     setToday(now);
     setCurrent(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
-    if (localStorage.getItem(VIEW_STORAGE) === "week") setPhoneView("week");
   }, []);
 
   // Reminder notifications on this device: the service worker is registered
@@ -61,12 +59,6 @@ export default function WeekView() {
       .then((s) => setNotificationsOn(!!s))
       .catch(() => {});
   }, []);
-
-  const chooseView = (v: PhoneView) => {
-    setPhoneView(v);
-    setSlide(null);
-    localStorage.setItem(VIEW_STORAGE, v);
-  };
 
   const weekStart = current ? startOfWeek(current) : null;
   const days = weekStart ? weekDays(weekStart) : [];
@@ -117,10 +109,10 @@ export default function WeekView() {
 
   const title = !current
     ? " "
-    : phone
+    : dayMode
       ? current.toLocaleDateString(undefined, { month: "long", year: "numeric" })
       : weekTitle(weekStart!);
-  const unit = phone ? "day" : "week";
+  const unit = dayMode ? "day" : "week";
 
   return (
     <main className={styles.page}>
@@ -136,20 +128,6 @@ export default function WeekView() {
           <button className={styles.navButton} aria-label={`Next ${unit}`} onClick={() => step(1)}>
             ›
           </button>
-          {phone && (
-            <div className={styles.toggle} role="group" aria-label="View">
-              {(["day", "week"] as const).map((v) => (
-                <button
-                  key={v}
-                  className={`${styles.toggleButton} ${phoneView === v ? styles.toggleOn : ""}`}
-                  aria-pressed={phoneView === v}
-                  onClick={() => chooseView(v)}
-                >
-                  {v === "day" ? "Day" : "Week"}
-                </button>
-              ))}
-            </div>
-          )}
           <button
             className={styles.navButton}
             aria-label={notificationsOn ? "Notifications (on)" : "Notifications"}
