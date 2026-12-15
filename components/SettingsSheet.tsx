@@ -1,6 +1,7 @@
 "use client";
 
-import { useSettings, type Settings } from "@/lib/settings";
+import { DEFAULT_COLORS, DEFAULT_TINT, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
+import { TASK_COLORS } from "@/lib/tasks";
 import Sheet from "./Sheet";
 import sheet from "./Sheet.module.css";
 import styles from "./SettingsSheet.module.css";
@@ -88,11 +89,64 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
         onChange={(v) => update({ phoneView: v })}
       />
 
+      <TaskColors />
+
       <div className={sheet.buttonRow}>
         <button className={sheet.primary} onClick={onClose}>
           Done
         </button>
       </div>
     </Sheet>
+  );
+}
+
+/** Pick each task color's base shade, and how strongly colors tint rows. */
+function TaskColors() {
+  const { settings, update } = useSettings();
+  const changed = Object.keys(settings.taskColors).length > 0 || settings.tint !== DEFAULT_TINT;
+  const setColor = (name: TaskColorName, value: string) =>
+    update({
+      taskColors:
+        value.toLowerCase() === DEFAULT_COLORS[name]
+          ? Object.fromEntries(Object.entries(settings.taskColors).filter(([k]) => k !== name))
+          : { ...settings.taskColors, [name]: value },
+    });
+
+  return (
+    <fieldset className={styles.group}>
+      <legend className={styles.legend}>Task colors</legend>
+      <div className={styles.palette}>
+        {TASK_COLORS.map((name) => (
+          <label key={name} className={styles.paletteItem} title={`Change ${name}`}>
+            <span className={styles.preview} data-color={name}>
+              <input
+                type="color"
+                className={styles.colorInput}
+                aria-label={`${name} color`}
+                value={settings.taskColors[name] ?? DEFAULT_COLORS[name]}
+                onChange={(e) => setColor(name, e.target.value)}
+              />
+            </span>
+            <span className={styles.colorName}>{name}</span>
+          </label>
+        ))}
+      </div>
+      <label className={styles.slider}>
+        <span>Tint strength</span>
+        <input
+          type="range"
+          min={8}
+          max={50}
+          step={1}
+          value={settings.tint}
+          onChange={(e) => update({ tint: Number(e.target.value) })}
+        />
+      </label>
+      {changed && (
+        <button className={styles.reset} onClick={() => update({ taskColors: {}, tint: DEFAULT_TINT })}>
+          Reset to default colors
+        </button>
+      )}
+    </fieldset>
   );
 }

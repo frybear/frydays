@@ -1,6 +1,21 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { TASK_COLORS } from "./tasks";
+
+export type TaskColorName = (typeof TASK_COLORS)[number];
+
+/** The built-in base colors (also in app/globals.css as --base-*). */
+export const DEFAULT_COLORS: Record<TaskColorName, string> = {
+  red: "#f0605d",
+  orange: "#f5933b",
+  yellow: "#eac624",
+  green: "#3fb468",
+  blue: "#3b8cf0",
+  purple: "#9b6be0",
+  gray: "#8b8d98",
+};
+export const DEFAULT_TINT = 22;
 
 /**
  * Per-device preferences, kept in this browser's localStorage (so a phone
@@ -19,9 +34,13 @@ export type Settings = {
    * "day": one day at a time; swipe left/right to change day.
    */
   phoneView: "week" | "day";
+  /** Custom base colors for task colors (only the changed ones). */
+  taskColors: Partial<Record<TaskColorName, string>>;
+  /** How strongly a task's color tints its row, in percent. */
+  tint: number;
 };
 
-const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week" };
+const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT };
 const STORAGE = "frydays:settings";
 
 type Ctx = { settings: Settings; update: (patch: Partial<Settings>) => void };
@@ -38,6 +57,17 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       // Unreadable: keep the defaults.
     }
   }, []);
+
+  // Apply the palette as CSS variables on the page (see app/globals.css).
+  useEffect(() => {
+    const root = document.documentElement.style;
+    for (const name of TASK_COLORS) {
+      const custom = settings.taskColors[name];
+      if (custom) root.setProperty(`--base-${name}`, custom);
+      else root.removeProperty(`--base-${name}`);
+    }
+    root.setProperty("--tint", `${settings.tint}%`);
+  }, [settings.taskColors, settings.tint]);
 
   const update = (patch: Partial<Settings>) =>
     setSettings((s) => {

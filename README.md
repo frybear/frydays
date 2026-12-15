@@ -88,7 +88,7 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `lib/push.ts`, `components/NotificationsSheet.tsx`, `public/sw.js` – turning notifications on and showing them
 - `supabase/functions/send-reminders/` – the Edge Function that sends due reminders
 - `lib/attachments.ts` – photo shrinking, upload, open and remove
-- `components/ColorSheet.tsx` – the task color picker (palette shades are in `app/globals.css`)
+- `components/ColorSheet.tsx` – the task color picker (base colors in `app/globals.css`; tints are mixed from them, and **⚙ Settings → Task colors** can change each base color and the tint strength per device)
 - `components/MoveSheet.tsx` – the Move to… panel
 - `components/Selection.tsx` – which task is selected (tap to show its buttons)
 - `components/TaskDnd.tsx` – drag-and-drop between and within lists (dnd-kit)

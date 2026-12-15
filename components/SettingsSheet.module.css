@@ -51,3 +51,70 @@
 .note {
   font-weight: 400;
 }
+
+.palette {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.paletteItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+/* The tint as tasks show it; tapping it opens the color picker. */
+.preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--task-color);
+}
+
+/* The real color input covers the preview, invisible but clickable. */
+.colorInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+
+.colorName {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.slider input {
+  flex: 1;
+  accent-color: var(--text);
+}
+
+.reset {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}

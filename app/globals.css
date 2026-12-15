@@ -6,14 +6,19 @@
   --accent: #e5484d;
   --hover: #f4f5f7;
   --row-height: 34px;
-  /* Task colors: soft tints behind the text. */
-  --task-red: #fde2e1;
-  --task-orange: #fde9d3;
-  --task-yellow: #fbf1bd;
-  --task-green: #daf2df;
-  --task-blue: #dbe9fe;
-  --task-purple: #ebe2fb;
-  --task-gray: #ebecef;
+  /*
+   * Task colors: one base color per name, mixed with the page background
+   * into a soft tint (so the same base works in light and dark mode).
+   * Settings can override the bases and the tint strength (lib/settings).
+   */
+  --base-red: #f0605d;
+  --base-orange: #f5933b;
+  --base-yellow: #eac624;
+  --base-green: #3fb468;
+  --base-blue: #3b8cf0;
+  --base-purple: #9b6be0;
+  --base-gray: #8b8d98;
+  --tint: 22%;
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -25,13 +30,8 @@
     --line: #2a2c31;
     --accent: #ff6369;
     --hover: #212327;
-    --task-red: #4a2527;
-    --task-orange: #4a3421;
-    --task-yellow: #474020;
-    --task-green: #1f3d2a;
-    --task-blue: #1f3452;
-    --task-purple: #362b50;
-    --task-gray: #303238;
+    /* Dark backgrounds need a little more color to read as a tint. */
+    --tint-boost: 1.3;
   }
 }
 
@@ -55,10 +55,13 @@ button {
 }
 
 /* A task's color, set with data-color="red" etc. on its row. */
-[data-color="red"] { --task-color: var(--task-red); }
-[data-color="orange"] { --task-color: var(--task-orange); }
-[data-color="yellow"] { --task-color: var(--task-yellow); }
-[data-color="green"] { --task-color: var(--task-green); }
-[data-color="blue"] { --task-color: var(--task-blue); }
-[data-color="purple"] { --task-color: var(--task-purple); }
-[data-color="gray"] { --task-color: var(--task-gray); }
+[data-color] {
+  --task-color: color-mix(in srgb, var(--task-base) calc(var(--tint) * var(--tint-boost, 1)), var(--bg));
+}
+[data-color="red"] { --task-base: var(--base-red); }
+[data-color="orange"] { --task-base: var(--base-orange); }
+[data-color="yellow"] { --task-base: var(--base-yellow); }
+[data-color="green"] { --task-base: var(--base-green); }
+[data-color="blue"] { --task-base: var(--base-blue); }
+[data-color="purple"] { --task-base: var(--base-purple); }
+[data-color="gray"] { --task-base: var(--base-gray); }
