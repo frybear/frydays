@@ -48,6 +48,7 @@
 }
 
 .selected .controls,
+.alwaysControls .controls,
 .task:focus-visible .controls {
   display: flex;
 }
@@ -157,4 +158,9 @@
   display: inline-flex;
   margin-right: 3px;
   vertical-align: -1px;
+}
+
+/* In "tap to edit" mode the text is where you click to edit. */
+.alwaysControls .text {
+  cursor: text;
 }

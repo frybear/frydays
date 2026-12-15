@@ -8,6 +8,7 @@ import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useAuth } from "./AuthProvider";
 import DayColumn from "./DayColumn";
 import NotificationsSheet from "./NotificationsSheet";
+import SettingsSheet from "./SettingsSheet";
 import { SelectionProvider } from "./Selection";
 import Someday from "./Someday";
 import TaskDnd from "./TaskDnd";
@@ -53,6 +54,7 @@ export default function WeekView() {
   // on every visit, so the browser keeps delivering reminders.
   const [notificationsOn, setNotificationsOn] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   useEffect(() => {
     registerServiceWorker()?.catch(() => {});
     currentSubscription()
@@ -156,6 +158,14 @@ export default function WeekView() {
           >
             <span className={notificationsOn ? styles.bellOn : styles.bellOff}>🔔</span>
           </button>
+          <button
+            className={styles.navButton}
+            aria-label="Settings"
+            title="Settings"
+            onClick={() => setShowSettings(true)}
+          >
+            ⚙
+          </button>
           <button className={styles.todayButton} onClick={signOut}>
             Sign out
           </button>
@@ -214,6 +224,8 @@ export default function WeekView() {
           </TaskDnd>
         </TaskPanelsProvider>
       </SelectionProvider>
+
+      {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} />}
 
       {showNotifications && (
         <NotificationsSheet onChange={setNotificationsOn} onClose={() => setShowNotifications(false)} />

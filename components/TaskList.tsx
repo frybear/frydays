@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { keyDate, type Task, type TaskActions } from "@/lib/tasks";
 import { formatRange, parseLeadingTime } from "@/lib/time";
+import { useSettings } from "@/lib/settings";
 import { useSelection } from "./Selection";
 import { useTaskPanels } from "./TaskPanels";
 import type { DropData } from "./TaskDnd";
@@ -101,8 +102,15 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
   // Double-tap detection done by hand: mobile browsers don't reliably send
   // dblclick, but they do send a click per tap.
   const lastTap = useRef(0);
+  // "edit": a single tap edits and the buttons are always shown.
+  const { settings } = useSettings();
+  const tapEdits = settings.taskTap === "edit";
 
   function onTap() {
+    if (tapEdits) {
+      onEdit();
+      return;
+    }
     const now = Date.now();
     if (now - lastTap.current < 400) {
       lastTap.current = 0;
@@ -132,7 +140,7 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
         task.color ? styles.colored : ""
       } ${
         selected ? styles.selected : ""
-      } ${drag.isDragging ? styles.placeholder : ""}`}
+      } ${tapEdits ? styles.alwaysControls : ""} ${drag.isDragging ? styles.placeholder : ""}`}
     >
       <span className={styles.text} title={task.text}>
         {task.start_time && (
