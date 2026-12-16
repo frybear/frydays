@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { useCalendarEvents, useCalendars, type CalEvent } from "@/lib/calendars";
 import { fillRepeats } from "@/lib/repeat";
 import { dateKey, type Task } from "@/lib/tasks";
+import { useSettings } from "@/lib/settings";
 import type { DropData } from "./TaskDnd";
 import styles from "./MonthCalendar.module.css";
 
@@ -44,6 +45,7 @@ export default function MonthCalendar({
   const { byDay: eventsByDay } = useCalendarEvents(days);
   const { calendars } = useCalendars();
   const colorOf = useMemo(() => new Map(calendars.map((c) => [c.id, c.color])), [calendars]);
+  const { hideDone } = useSettings().settings;
 
   // When the page moves to a day outside the grid, follow it to that month
   // (only then: browsing months with ‹ › leaves the page where it is).
@@ -126,7 +128,7 @@ export default function MonthCalendar({
           <Day
             key={dateKey(d)}
             day={d}
-            marks={byDay.get(dateKey(d)) ?? []}
+            marks={(byDay.get(dateKey(d)) ?? []).filter((m) => !hideDone || !m.done)}
             events={eventsByDay.get(dateKey(d)) ?? []}
             colorOf={colorOf}
             outside={d.getMonth() !== month.getMonth()}

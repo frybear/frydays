@@ -77,6 +77,8 @@ Files attached to a task are stored in a private Supabase Storage bucket (`attac
 
 ## Tasks
 
+**Completed tasks:** ⚙ Settings → *Completed tasks* picks how they look: *Green check* (the default: a check in front, struck-through text, faded color), *Circles* (every task gets a circle to tick, empty while open), *Faded* (the whole task turns pale) or *Classic* (struck-through gray text). *Show completed tasks → Hide* leaves them out of the days, lists and month calendar; one you check off lingers for a moment, then fades away.
+
 The **lists below the week** (Someday, Ideas, Shopping and Notes to start with) are yours to change: **+ New list** adds one, and a list's ⋯ renames it, moves it earlier or later, or deletes it (with its tasks, after asking). They're stored in your account (the `lists` table), so every device shows the same ones. When there are more than fit, the row scrolls sideways (‹ › buttons, a trackpad, or a swipe); on a phone in the *All days* layout they're stacked instead.
 
 **Backup:** ⚙ Settings → Backup → *Export or import…* downloads a JSON file with all your tasks, lists and this device's settings (optionally with the attached files, base64-encoded). Importing one either *adds what's missing* (nothing existing is changed) or *replaces everything* (after downloading a safety copy of the current data). Attached files are moved under the importing account. Code: `lib/backup.ts`, `components/BackupSheet.tsx`.

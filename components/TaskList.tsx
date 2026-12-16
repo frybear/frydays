@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { keyDate, type Task, type TaskActions } from "@/lib/tasks";
 import { formatRange, parseLeadingTime } from "@/lib/time";
@@ -26,15 +26,16 @@ type Props = {
 export default function TaskList({ listKey, tasks, minRows, actions }: Props) {
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const shown = useShownTasks(tasks);
 
-  const used = tasks.length + (adding ? 1 : 0);
+  const used = shown.length + (adding ? 1 : 0);
   const fillers = Math.max(minRows - used, 1); // always one empty line to click
   const drop: DropData = { type: "list", listKey };
   const { setNodeRef } = useDroppable({ id: `list:${listKey}`, data: drop });
 
   return (
     <ul className={styles.list} ref={setNodeRef}>
-      {tasks.map((task) =>
+      {shown.map(({ task, leaving }) =>
         task.id === editingId ? (
           <li key={task.id} className={styles.row}>
             <TaskInput
@@ -61,6 +62,7 @@ export default function TaskList({ listKey, tasks, minRows, actions }: Props) {
           <TaskRow
             key={task.id}
             task={task}
+            leaving={leaving}
             onEdit={() => {
               setAdding(false);
               setEditingId(task.id);
@@ -98,12 +100,49 @@ export default function TaskList({ listKey, tasks, minRows, actions }: Props) {
   );
 }
 
+/**
+ * The tasks to show. With "hide completed tasks" on, a completed task is
+ * left out, but one checked off here stays a moment (leaving: fading out)
+ * so you see it happen.
+ */
+function useShownTasks(tasks: Task[]): { task: Task; leaving: boolean }[] {
+  const { settings } = useSettings();
+  const seenOpen = useRef(new Set<string>());
+  const [leaving, setLeaving] = useState<string[]>([]);
+
+  // Before paint, so a just-completed task never blinks out and back.
+  useLayoutEffect(() => {
+    const done = tasks
+      .filter((t) => t.done && seenOpen.current.has(t.id))
+      .map((t) => t.id);
+    seenOpen.current = new Set(tasks.filter((t) => !t.done).map((t) => t.id));
+    if (!settings.hideDone || done.length === 0) return;
+    setLeaving((l) => [...l, ...done]);
+    // Not cleared when the tasks change again (a save's reply re-renders
+    // them), or the task would never leave.
+    setTimeout(
+      () => setLeaving((l) => l.filter((id) => !done.includes(id))),
+      LEAVE_MS,
+    );
+  }, [tasks, settings.hideDone]);
+
+  if (!settings.hideDone)
+    return tasks.map((task) => ({ task, leaving: false }));
+  return tasks
+    .filter((t) => !t.done || leaving.includes(t.id))
+    .map((task) => ({ task, leaving: task.done }));
+}
+
+const LEAVE_MS = 1300;
+
 function TaskRow({
   task,
+  leaving = false,
   onEdit,
   actions,
 }: {
   task: Task;
+  leaving?: boolean;
   onEdit: () => void;
   actions: TaskActions;
 }) {
@@ -128,6 +167,7 @@ function TaskRow({
   // "edit": a single tap edits and the buttons are always shown.
   const { settings } = useSettings();
   const tapEdits = settings.taskTap === "edit";
+  const circles = settings.doneStyle === "circles";
 
   function onTap() {
     if (tapEdits) {
@@ -163,7 +203,7 @@ function TaskRow({
         task.color ? styles.colored : ""
       } ${
         selected ? styles.selected : ""
-      } ${tapEdits ? styles.alwaysControls : ""} ${drag.isDragging ? styles.placeholder : ""} ${
+      } ${leaving ? styles.leaving : ""} ${tapEdits ? styles.alwaysControls : ""} ${drag.isDragging ? styles.placeholder : ""} ${
         isCatTask(task.text) && !drag.isDragging ? styles.cat : ""
       }`}
     >
@@ -176,7 +216,20 @@ function TaskRow({
       {!drag.isDragging && (
         <>
           {isCatTask(task.text) && <CatEars />}
-          {task.done && <DoneMark pop={justDone} />}
+          {circles ? (
+            <button
+              className={styles.circle}
+              aria-label={task.done ? "Mark not done" : "Mark done"}
+              onClick={(e) => {
+                e.stopPropagation();
+                actions.updateTask(task.id, { done: !task.done });
+              }}
+            >
+              {task.done ? <DoneMark pop={justDone} /> : <OpenMark />}
+            </button>
+          ) : (
+            task.done && <DoneMark pop={justDone} />
+          )}
           <span className={styles.text} title={task.text}>
             {task.start_time && (
               <span className={styles.time}>
@@ -292,6 +345,24 @@ export function DoneMark({ pop = false }: { pop?: boolean }) {
           strokeWidth="1.9"
           strokeLinecap="round"
           strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+/** The empty circle in front of an open task (the "Circles" style). */
+function OpenMark() {
+  return (
+    <span className={styles.doneMark} aria-hidden>
+      <svg width="16" height="16" viewBox="0 0 16 16">
+        <circle
+          cx="8"
+          cy="8"
+          r="7"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
         />
       </svg>
     </span>

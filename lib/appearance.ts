@@ -148,7 +148,7 @@ export const appearanceScript = `try{var s=JSON.parse(localStorage.getItem("fryd
   Object.fromEntries(FONTS.filter((f) => f.value !== "system").map((f) => [f.value, f.css])),
 )}[s.font];if(f)r.style.setProperty("--font",f);if(s.theme&&s.theme!=="auto")r.dataset.theme=s.theme;var w=s.wallpaper;if(w&&w!=="none"){r.dataset.wallpaper="";r.style.setProperty("--wallpaper-fade",(s.wallpaperFade==null?${DEFAULT_FADE}:s.wallpaperFade)/100);var g=${JSON.stringify(
   Object.fromEntries(WALLPAPERS.map((w) => [w.value, w.css])),
-)}[w];if(g)r.style.setProperty("--wallpaper",g)}if((s.cursor||"paw")!=="normal")r.dataset.cursor=s.cursor||"paw";r.dataset.paw=s.pawCoat||"gray"}catch(e){}`;
+)}[w];if(g)r.style.setProperty("--wallpaper",g)}if((s.cursor||"paw")!=="normal")r.dataset.cursor=s.cursor||"paw";r.dataset.paw=s.pawCoat||"gray";r.dataset.doneStyle=s.doneStyle||"check"}catch(e){}`;
 
 /** Cursors to choose from in Settings ("normal" is the browser's own). */
 export const CURSORS = [

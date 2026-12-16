@@ -65,6 +65,86 @@
   color: color-mix(in srgb, var(--text) 45%, var(--bg));
 }
 
+/* "Circles": every task has a circle to tick. */
+.circle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.circle .doneMark {
+  margin-right: 8px;
+}
+
+.circle:hover {
+  color: var(--done);
+}
+
+.circle:focus-visible {
+  outline: 2px solid var(--done);
+  outline-offset: -6px;
+  border-radius: 50%;
+}
+
+/* "Faded": no mark, no strike-through; the whole task turns pale. */
+:global(:root[data-done-style="faded"]) .done .doneMark,
+:global(:root[data-done-style="classic"]) .done .doneMark {
+  display: none;
+}
+
+:global(:root[data-done-style="faded"]) .done .text {
+  text-decoration: none;
+}
+
+:global(:root[data-done-style="faded"]) .done:not(.selected) {
+  opacity: 0.42;
+}
+
+:global(:root[data-done-style="faded"]) .done.colored .text {
+  color: var(--text);
+}
+
+:global(:root[data-done-style="faded"]) .done.colored {
+  background: var(--task-color);
+}
+
+/* "Classic": just struck-through gray text, as it first was. */
+:global(:root[data-done-style="classic"]) .done.colored {
+  background: var(--task-color);
+}
+
+:global(:root[data-done-style="classic"]) .done .text {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: auto;
+}
+
+:global(:root[data-done-style="classic"]) .done.colored .text {
+  color: var(--muted);
+}
+
+:global(:root[data-done-style="classic"]) .done .time,
+:global(:root[data-done-style="classic"]) .done .repeat,
+:global(:root[data-done-style="classic"]) .done .noteIcon {
+  opacity: 1;
+}
+
+/* Hide completed tasks: one just checked off lingers, then fades away. */
+.leaving {
+  animation: doneLeave 0.45s ease 0.85s forwards;
+  pointer-events: none;
+}
+
+@keyframes doneLeave {
+  to { opacity: 0; }
+}
+
 @keyframes donePop {
   0% { transform: scale(0.3); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }

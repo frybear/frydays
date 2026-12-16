@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { COATS, CURSORS, DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_FADE, DEFAULT_TINT, FONTS, THEMES, WALLPAPERS, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
+import { COATS, CURSORS, DONE_STYLES, DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_FADE, DEFAULT_TINT, FONTS, THEMES, WALLPAPERS, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
 import { TASK_COLORS } from "@/lib/tasks";
 import { legSvg } from "@/lib/appearance";
 import { clearWallpaper, loadWallpaper, saveWallpaper, showWallpaper } from "@/lib/wallpaper";
@@ -34,6 +34,11 @@ const PHONE_OPTIONS: { value: Settings["phoneView"]; title: string; detail: stri
     title: "One day at a time",
     detail: "Less clutter. Swipe left or right, or use the arrows, to change day.",
   },
+];
+
+const SHOW_DONE_OPTIONS: { value: "show" | "hide"; title: string; detail: string }[] = [
+  { value: "show", title: "Show", detail: "Completed tasks stay in their day or list." },
+  { value: "hide", title: "Hide", detail: "A task disappears a moment after you check it off. Switch back to Show to see them again." },
 ];
 
 /** A group of radio-button cards for one setting. */
@@ -95,6 +100,21 @@ export default function SettingsSheet({ onClose, onBackup }: { onClose: () => vo
         options={PHONE_OPTIONS}
         value={settings.phoneView}
         onChange={(v) => update({ phoneView: v })}
+      />
+
+      <Choice
+        legend="Completed tasks"
+        name="doneStyle"
+        options={[...DONE_STYLES]}
+        value={settings.doneStyle}
+        onChange={(v) => update({ doneStyle: v })}
+      />
+      <Choice
+        legend="Show completed tasks"
+        name="hideDone"
+        options={SHOW_DONE_OPTIONS}
+        value={settings.hideDone ? "hide" : "show"}
+        onChange={(v) => update({ hideDone: v === "hide" })}
       />
 
       <Fonts />

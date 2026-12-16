@@ -69,9 +69,21 @@ export type Settings = {
   cursor: CursorName;
   /** The paw cursor's cat coat. */
   pawCoat: CoatName;
+  /** How a completed task looks (see TaskList.module.css). */
+  doneStyle: DoneStyle;
+  /** Whether completed tasks are left out of the lists. */
+  hideDone: boolean;
 };
 
-const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system", theme: "auto", wallpaper: "none", wallpaperFade: DEFAULT_FADE, showCalendar: false, cursor: DEFAULT_CURSOR, pawCoat: DEFAULT_COAT };
+export const DONE_STYLES = [
+  { value: "check", title: "Green check", detail: "A check in front, struck-through text, and its color fades." },
+  { value: "circles", title: "Circles", detail: "Every task gets a circle to tick: empty while open, a green check when done." },
+  { value: "faded", title: "Faded", detail: "No strike-through: the whole task turns pale." },
+  { value: "classic", title: "Classic", detail: "Just struck-through gray text." },
+] as const;
+export type DoneStyle = (typeof DONE_STYLES)[number]["value"];
+
+const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system", theme: "auto", wallpaper: "none", wallpaperFade: DEFAULT_FADE, showCalendar: false, cursor: DEFAULT_CURSOR, pawCoat: DEFAULT_COAT, doneStyle: "check", hideDone: false };
 const STORAGE = "frydays:settings";
 
 type Ctx = { settings: Settings; update: (patch: Partial<Settings>) => void };
@@ -190,6 +202,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.paw = settings.pawCoat;
   }, [settings.pawCoat]);
+
+  useEffect(() => {
+    document.documentElement.dataset.doneStyle = settings.doneStyle;
+  }, [settings.doneStyle]);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--wallpaper-fade", String(settings.wallpaperFade / 100));
