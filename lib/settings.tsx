@@ -2,10 +2,10 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { TASK_COLORS } from "./tasks";
-import { DEFAULT_FADE, FONTS, THEMES, WALLPAPERS, type FontName, type ThemeName, type WallpaperName } from "./appearance";
+import { CURSORS, DEFAULT_CURSOR, DEFAULT_FADE, FONTS, THEMES, WALLPAPERS, type CursorName, type FontName, type ThemeName, type WallpaperName } from "./appearance";
 import { loadWallpaper, showWallpaper } from "./wallpaper";
 
-export { DEFAULT_FADE, FONTS, THEMES, WALLPAPERS, type FontName, type ThemeName, type WallpaperName };
+export { CURSORS, DEFAULT_FADE, FONTS, THEMES, WALLPAPERS, type CursorName, type FontName, type ThemeName, type WallpaperName };
 
 export type TaskColorName = (typeof TASK_COLORS)[number];
 
@@ -65,9 +65,11 @@ export type Settings = {
   wallpaperFade: number;
   /** Whether the month calendar is shown above the week. */
   showCalendar: boolean;
+  /** The mouse pointer: a cat paw, or the computer's own. */
+  cursor: CursorName;
 };
 
-const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system", theme: "auto", wallpaper: "none", wallpaperFade: DEFAULT_FADE, showCalendar: false };
+const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system", theme: "auto", wallpaper: "none", wallpaperFade: DEFAULT_FADE, showCalendar: false, cursor: DEFAULT_CURSOR };
 const STORAGE = "frydays:settings";
 
 type Ctx = { settings: Settings; update: (patch: Partial<Settings>) => void };
@@ -144,6 +146,44 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       };
     }
   }, [settings.wallpaper]);
+
+  // The cursor (CSS from lib/appearance.ts). The paw clenches while the mouse
+  // is held down and moved (a drag), except when selecting text in a field.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (settings.cursor === "normal") {
+      delete root.dataset.cursor;
+      return;
+    }
+    root.dataset.cursor = settings.cursor;
+    let start: { x: number; y: number } | null = null;
+    const down = (e: PointerEvent) => {
+      const typing = e.target instanceof Element && e.target.closest('input,textarea,[contenteditable="true"]');
+      start = e.pointerType === "mouse" && e.button === 0 && !typing ? { x: e.clientX, y: e.clientY } : null;
+    };
+    const move = (e: PointerEvent) => {
+      if (start && !("clench" in root.dataset) && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4) {
+        root.dataset.clench = "";
+      }
+    };
+    const up = () => {
+      start = null;
+      delete root.dataset.clench;
+    };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", up, true);
+    window.addEventListener("blur", up);
+    return () => {
+      up();
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", up, true);
+      window.removeEventListener("blur", up);
+    };
+  }, [settings.cursor]);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--wallpaper-fade", String(settings.wallpaperFade / 100));

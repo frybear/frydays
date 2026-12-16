@@ -141,11 +141,85 @@ export const WALLPAPERS = [
 export type WallpaperName = "none" | "custom" | (typeof WALLPAPERS)[number]["value"];
 
 /**
- * A small script for <head> that applies the theme, font and wallpaper saved in
+ * A small script for <head> that applies the theme, font, wallpaper and cursor saved in
  * Settings before the page is drawn, so they don't flash in the defaults.
  */
 export const appearanceScript = `try{var s=JSON.parse(localStorage.getItem("frydays:settings")||"{}"),r=document.documentElement,f=${JSON.stringify(
   Object.fromEntries(FONTS.filter((f) => f.value !== "system").map((f) => [f.value, f.css])),
 )}[s.font];if(f)r.style.setProperty("--font",f);if(s.theme&&s.theme!=="auto")r.dataset.theme=s.theme;var w=s.wallpaper;if(w&&w!=="none"){r.dataset.wallpaper="";r.style.setProperty("--wallpaper-fade",(s.wallpaperFade==null?${DEFAULT_FADE}:s.wallpaperFade)/100);var g=${JSON.stringify(
   Object.fromEntries(WALLPAPERS.map((w) => [w.value, w.css])),
-)}[w];if(g)r.style.setProperty("--wallpaper",g)}}catch(e){}`;
+)}[w];if(g)r.style.setProperty("--wallpaper",g)}if((s.cursor||"paw")!=="normal")r.dataset.cursor=s.cursor||"paw"}catch(e){}`;
+
+/** Cursors to choose from in Settings ("normal" is the browser's own). */
+export const CURSORS = [
+  {
+    value: "paw",
+    title: "Cat paw",
+    detail: "A cat's leg reaching in. Its toes spread over things you can click, and it clenches while you drag.",
+  },
+  { value: "normal", title: "Normal", detail: "Your computer's usual pointer." },
+] as const;
+export type CursorName = (typeof CURSORS)[number]["value"];
+export const DEFAULT_CURSOR: CursorName = "paw";
+
+type Toe = [x: number, y: number, r: number];
+/** The paw's shape: [x, y, rx, ry] of its back, then its toes. */
+const PAWS: Record<"rest" | "spread" | "fist", { paw: [number, number, number, number]; toes: Toe[]; fist?: boolean }> = {
+  rest: { paw: [16, 10.5, 6.6, 6.4], toes: [[10.9, 6.6, 2.5], [14.4, 4.6, 2.6], [17.9, 4.6, 2.6], [21.2, 6.6, 2.5]] },
+  spread: { paw: [16, 10.5, 7, 6.6], toes: [[9.6, 5.6, 2.5], [13.8, 3.3, 2.6], [18.4, 3.3, 2.6], [22.4, 5.6, 2.5]] },
+  fist: { paw: [16, 12, 6.9, 6.2], toes: [[11.4, 8.4, 2.1], [14.6, 7, 2.2], [17.8, 7, 2.2], [20.8, 8.4, 2.1]], fist: true },
+};
+
+/**
+ * The back of an orange tabby's front leg, reaching in from the bottom right
+ * with its toes up and to the left, for a 32px cursor. It's drawn pointing
+ * straight up and then tilted: a light rim, a dark outline, the fur on top,
+ * then stripes and the lines between the toes.
+ */
+function legSvg(kind: keyof typeof PAWS) {
+  const { paw: [px, py, rx, ry], toes, fist } = PAWS[kind];
+  const shape =
+    `<rect x='11' y='12' width='10' height='40' rx='4'/><ellipse cx='${px}' cy='${py}' rx='${rx}' ry='${ry}'/>` +
+    toes.map(([x, y, r]) => `<circle cx='${x}' cy='${y}' r='${r}'/>`).join("");
+  const gaps = toes
+    .slice(1)
+    .map(([x, y], i) => {
+      const gx = (x + toes[i][0]) / 2;
+      const gy = (y + toes[i][1]) / 2 + 0.6;
+      return `<path d='M${gx} ${gy}l${((gx - 16) * 0.1).toFixed(2)} ${fist ? 1.6 : 2.8}'/>`;
+    })
+    .join("");
+  const knuckles = fist ? `<path d='M10.9 11.2q5.1 -2.2 10.2 0'/>` : "";
+  const stripes = [20, 25.5, 31].map((y) => `<path d='M10 ${y + 1.2}q6 -3 12 0'/>`).join("");
+  return (
+    `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>` +
+    `<g transform='translate(-0.5 0.5) rotate(-40 16 16)' stroke-linejoin='round' stroke-linecap='round'>` +
+    `<g fill='#fff' stroke='#fff' stroke-opacity='.85' stroke-width='4.6'>${shape}</g>` +
+    `<g fill='#5a3a22' stroke='#5a3a22' stroke-width='2.6'>${shape}</g>` +
+    `<g fill='#f6b26b'>${shape}</g>` +
+    `<g fill='none' stroke='#dd8237' stroke-width='2.2'>${stripes}</g>` +
+    `<g fill='none' stroke='#5a3a22' stroke-width='1.1'>${gaps}${knuckles}</g>` +
+    `</g></svg>`
+  );
+}
+
+/** Points with the tip of its toes, wherever the paw is. */
+const legCursor = (kind: keyof typeof PAWS, fallback: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(legSvg(kind))}") 7 4, ${fallback}`;
+
+const CLICKABLE =
+  'a[href],button:not(:disabled),[role="button"],[role="tab"],[role="radio"],label,summary,select,' +
+  'input[type="checkbox"],input[type="radio"],input[type="range"],input[type="color"],input[type="file"]';
+const TYPING =
+  'input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"]),textarea,[contenteditable="true"]';
+
+/**
+ * CSS for the paw cursor (put in <head>): the paw everywhere except where you
+ * type, toes spread over anything clickable, and a fist while dragging
+ * (html[data-clench], set by lib/settings while the mouse is held and moved).
+ */
+export const cursorCss =
+  `:root[data-cursor="paw"],:root[data-cursor="paw"] *{cursor:${legCursor("rest", "auto")}!important}` +
+  `:root[data-cursor="paw"] :is(${CLICKABLE}),:root[data-cursor="paw"] :is(${CLICKABLE}) *{cursor:${legCursor("spread", "pointer")}!important}` +
+  `:root[data-cursor="paw"] :is(${TYPING}){cursor:text!important}` +
+  `:root[data-cursor="paw"][data-clench][data-clench],:root[data-cursor="paw"][data-clench][data-clench] *{cursor:${legCursor("fist", "grabbing")}!important}`;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_FADE, DEFAULT_TINT, FONTS, THEMES, WALLPAPERS, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
+import { CURSORS, DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_FADE, DEFAULT_TINT, FONTS, THEMES, WALLPAPERS, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
 import { TASK_COLORS } from "@/lib/tasks";
 import { clearWallpaper, loadWallpaper, saveWallpaper, showWallpaper } from "@/lib/wallpaper";
 import CalendarSettings from "./CalendarSettings";
@@ -97,6 +97,15 @@ export default function SettingsSheet({ onClose, onBackup }: { onClose: () => vo
       />
 
       <Fonts />
+
+      <Choice
+        legend="Cursor"
+        note="with a mouse or trackpad"
+        name="cursor"
+        options={[...CURSORS]}
+        value={settings.cursor}
+        onChange={(v) => update({ cursor: v })}
+      />
 
       <TaskColors />
 
