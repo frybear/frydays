@@ -90,7 +90,8 @@ export default function RepeatSheet({
   const [ends, setEnds] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  /** Which delete is waiting for "Yes": from this copy on, or only after it. */
+  const [confirmDelete, setConfirmDelete] = useState<"from" | "after" | null>(null);
 
   useEffect(() => {
     if (!task.series_id) return;
@@ -283,7 +284,10 @@ export default function RepeatSheet({
                 </button>
                 {confirmDelete ? (
                   <>
-                    <button className={styles.cancel} onClick={() => setConfirmDelete(false)}>
+                    <span className={styles.confirmText}>
+                      {confirmDelete === "after" ? "Delete the later copies?" : "Delete this and the later copies?"}
+                    </span>
+                    <button className={styles.cancel} onClick={() => setConfirmDelete(null)}>
                       Keep
                     </button>
                     <button
@@ -291,18 +295,23 @@ export default function RepeatSheet({
                       disabled={busy}
                       onClick={() =>
                         run(async () => {
-                          await deleteFrom(task);
-                          return "Deleted this and later copies";
+                          await deleteFrom(task, confirmDelete === "after");
+                          return confirmDelete === "after" ? "Deleted later copies" : "Deleted this and later copies";
                         })
                       }
                     >
-                      Yes, delete them
+                      Yes, delete
                     </button>
                   </>
                 ) : (
-                  <button className={`${styles.cancel} ${styles.danger}`} onClick={() => setConfirmDelete(true)}>
-                    Delete this and later…
-                  </button>
+                  <>
+                    <button className={`${styles.cancel} ${styles.danger}`} onClick={() => setConfirmDelete("after")}>
+                      Delete later…
+                    </button>
+                    <button className={`${styles.cancel} ${styles.danger}`} onClick={() => setConfirmDelete("from")}>
+                      Delete this and later…
+                    </button>
+                  </>
                 )}
               </div>
             </div>

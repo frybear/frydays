@@ -393,12 +393,20 @@ export async function skipDay(seriesId: string, day: string): Promise<void> {
   version++;
 }
 
-/** Deletes a copy and all later ones not checked off, and ends the series before it. */
-export async function deleteFrom(task: Task): Promise<void> {
+/**
+ * Deletes the later copies not checked off and ends the series: from this
+ * copy on ("this and later"), or after it (keepThis: "later ones").
+ */
+export async function deleteFrom(task: Task, keepThis = false): Promise<void> {
   if (!task.series_id || !task.series_date) return;
   const db = client();
   const s = await loadSeries(task.series_id);
-  if (s) {
+  if (s && keepThis) {
+    const later = (await copiesFrom(s.id, task.series_date)).filter((c) => c.id !== task.id);
+    await deleteTasks(later.filter((c) => !c.done).map((c) => c.id));
+    const { error } = await db.from(SERIES).update({ ends_on: task.series_date }).eq("id", s.id);
+    if (error) throw new Error(error.message);
+  } else if (s) {
     const later = await copiesFrom(s.id, task.series_date);
     await deleteTasks(later.filter((c) => c.id === task.id || !c.done).map((c) => c.id));
     // From its first day: the whole series goes (copies checked off stay, unlinked).
@@ -410,7 +418,7 @@ export async function deleteFrom(task: Task): Promise<void> {
             .update({ ends_on: dateKey(addDays(keyDate(task.series_date)!, -1)) })
             .eq("id", s.id);
     if (error) throw new Error(error.message);
-  } else {
+  } else if (!keepThis) {
     await deleteTasks([task.id]);
   }
   version++;

@@ -375,3 +375,16 @@ select.date {
 .timeField > .date {
   flex: none;
 }
+
+/* The question before a delete's Keep / Yes buttons. */
+.confirmText {
+  flex-basis: 100%;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.repeatExtras .cancel {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
