@@ -70,7 +70,7 @@ function Choice<T extends string>({
 }
 
 /** Per-device preferences. Changes apply immediately. */
-export default function SettingsSheet({ onClose }: { onClose: () => void }) {
+export default function SettingsSheet({ onClose, onBackup }: { onClose: () => void; onBackup: () => void }) {
   const { settings, update } = useSettings();
 
   return (
@@ -98,6 +98,16 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
       <Fonts />
 
       <TaskColors />
+
+      <fieldset className={styles.group}>
+        <legend className={styles.legend}>Backup</legend>
+        <p className={styles.hint}>Save all your tasks and lists to a file, or restore them from one.</p>
+        <div>
+          <button className={sheet.cancel} onClick={onBackup}>
+            Export or import…
+          </button>
+        </div>
+      </fieldset>
 
       <div className={sheet.buttonRow}>
         <button className={sheet.primary} onClick={onClose}>

@@ -12,6 +12,7 @@ import DayColumn from "./DayColumn";
 import MonthCalendar from "./MonthCalendar";
 import NotificationsSheet from "./NotificationsSheet";
 import SettingsSheet from "./SettingsSheet";
+import BackupSheet from "./BackupSheet";
 import { SelectionProvider } from "./Selection";
 import Someday from "./Someday";
 import TaskDnd from "./TaskDnd";
@@ -56,6 +57,7 @@ export default function WeekView() {
   const [notificationsOn, setNotificationsOn] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showBackup, setShowBackup] = useState(false);
   useEffect(() => {
     registerServiceWorker()?.catch(() => {});
     currentSubscription()
@@ -241,7 +243,16 @@ export default function WeekView() {
         </TaskPanelsProvider>
       </SelectionProvider>
 
-      {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} />}
+      {showSettings && (
+        <SettingsSheet
+          onClose={() => setShowSettings(false)}
+          onBackup={() => {
+            setShowSettings(false);
+            setShowBackup(true);
+          }}
+        />
+      )}
+      {showBackup && <BackupSheet onClose={() => setShowBackup(false)} />}
 
       {showNotifications && (
         <NotificationsSheet onChange={setNotificationsOn} onClose={() => setShowNotifications(false)} />
