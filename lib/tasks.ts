@@ -285,13 +285,17 @@ export function useTasks(listKeys: string[]) {
       const task = tasksRef.current.find((t) => t.id === id);
       const files = task?.files ?? [];
       commit(tasksRef.current.filter((t) => t.id !== id));
-      // A repeating task's day stays empty instead of getting a new copy.
-      if (task?.series_id && task.series_date) {
-        skipDay(task.series_id, task.series_date).catch((e: Error) => setError(e.message));
-      }
       if (supabase)
         write(supabase.from("tasks").delete().eq("id", id)).then(({ error }) => {
           if (error) return fail(error.message);
+          // A repeating task's day stays empty instead of getting a new copy.
+          // If that leaves a single copy, it's read again to drop its ↻.
+          if (task?.series_id && task.series_date) {
+            write(skipDay(task.series_id, task.series_date)).then(
+              (untangled) => untangled && loadRef.current(),
+              (e: Error) => setError(e.message),
+            );
+          }
           // Remove the task's attachments too, so they don't use up storage.
           if (files.length) {
             supabase!.storage

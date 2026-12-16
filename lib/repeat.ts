@@ -340,6 +340,8 @@ export async function setRepeat(task: Task, rule: Rule | null): Promise<void> {
     const { error: e2 } = await db.from("tasks").update({ series_id: next.id, series_date: day }).eq("id", task.id);
     if (e2) throw new Error(e2.message);
   }
+  // Ending it early (or a short new rule) can leave a series a single day.
+  for (const id of new Set([old?.id, next?.id])) if (id) await untangle(id);
   version++;
 }
 
@@ -381,16 +383,46 @@ export async function applyToLater(task: Task): Promise<number> {
   return later.length;
 }
 
-/** Remembers that a deleted copy's day is skipped, so it isn't added again. */
-export async function skipDay(seriesId: string, day: string): Promise<void> {
+/**
+ * A series that's down to one day (or none) isn't a repeat any more: its
+ * task, if any, becomes an ordinary one (no ↻) and the series goes. Days
+ * count whether or not their copy was made yet. Returns whether it did so.
+ */
+async function untangle(seriesId: string): Promise<boolean> {
+  const db = client();
   const s = await loadSeries(seriesId);
-  if (!s || s.skipped?.includes(day)) return;
+  if (!s) return false;
+  if (!s.ends_on) return false; // never-ending: always more days
+  const { data: linked, error } = await db.from("tasks").select("series_date").eq("series_id", s.id);
+  if (error) throw new Error(error.message);
+  const days = new Set(linked.map((t) => t.series_date as string));
+  const start = keyDate(s.starts_on)!;
+  const skipped = new Set(s.skipped ?? []);
+  for (let d = start; days.size < 2 && dateKey(d) <= s.ends_on; d = addDays(d, 1)) {
+    if (!skipped.has(dateKey(d)) && fallsOn(s, start, d)) days.add(dateKey(d));
+  }
+  if (days.size > 1) return false;
+  const { error: e1 } = await db.from("tasks").update({ series_id: null, series_date: null }).eq("series_id", s.id);
+  if (e1) throw new Error(e1.message);
+  const { error: e2 } = await db.from(SERIES).delete().eq("id", s.id);
+  if (e2) throw new Error(e2.message);
+  return true;
+}
+
+/**
+ * Remembers that a deleted copy's day is skipped, so it isn't added again.
+ * Returns true when that left the series a single task, now an ordinary one.
+ */
+export async function skipDay(seriesId: string, day: string): Promise<boolean> {
+  const s = await loadSeries(seriesId);
+  if (!s || s.skipped?.includes(day)) return false;
   const { error } = await client()
     .from(SERIES)
     .update({ skipped: [...(s.skipped ?? []), day] })
     .eq("id", seriesId);
   if (error) throw new Error(error.message);
   version++;
+  return untangle(seriesId);
 }
 
 /**
@@ -421,5 +453,6 @@ export async function deleteFrom(task: Task, keepThis = false): Promise<void> {
   } else if (!keepThis) {
     await deleteTasks([task.id]);
   }
+  if (s) await untangle(s.id);
   version++;
 }
