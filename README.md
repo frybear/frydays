@@ -49,7 +49,7 @@ With the Supabase CLI instead: `supabase functions deploy send-reminders` (uses 
 Like Tweek, calendars are read-only: events from Google Calendar, iCloud, Outlook or any other calendar with an iCal (`.ics`) link show above your tasks; change them in the calendar app. Add links in **⚙ Settings → Calendars**. The links are saved in the `calendars` table, and the `calendar-events` Edge Function downloads and expands them (repeating events included) for the week on screen.
 
 1. **SQL Editor**: run the *Calendars* section of `supabase/schema.sql`.
-2. **Edge Functions → Deploy a new function → Via Editor**: name it `calendar-events`, add both `supabase/functions/calendar-events/index.ts` and `ics.ts`, and deploy. Keep "Enforce JWT verification" **on**.
+2. **Edge Functions → Deploy a new function → Via Editor**: name it `calendar-events`, paste `supabase/functions/calendar-events/index.ts`, and deploy. Keep "Enforce JWT verification" **on**.
 
 With the Supabase CLI instead: `supabase functions deploy calendar-events`.
 
