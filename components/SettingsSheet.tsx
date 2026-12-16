@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_FADE, DEFAULT_TINT, FONTS, THEMES, WALLPAPERS, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
 import { TASK_COLORS } from "@/lib/tasks";
 import { clearWallpaper, loadWallpaper, saveWallpaper, showWallpaper } from "@/lib/wallpaper";
+import CalendarSettings from "./CalendarSettings";
 import Sheet from "./Sheet";
 import sheet from "./Sheet.module.css";
 import styles from "./SettingsSheet.module.css";
@@ -98,6 +99,8 @@ export default function SettingsSheet({ onClose, onBackup }: { onClose: () => vo
       <Fonts />
 
       <TaskColors />
+
+      <CalendarSettings />
 
       <fieldset className={styles.group}>
         <legend className={styles.legend}>Backup</legend>

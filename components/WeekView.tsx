@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { addDays, startOfWeek, weekDays, weekTitle } from "@/lib/dates";
 import { dateKey, tasksIn, useTasks } from "@/lib/tasks";
 import { useLists } from "@/lib/lists";
+import { useCalendarEvents, useCalendars } from "@/lib/calendars";
 import { currentSubscription, registerServiceWorker } from "@/lib/push";
 import { useSettings } from "@/lib/settings";
 import { useMediaQuery } from "@/lib/useMediaQuery";
@@ -71,6 +72,9 @@ export default function WeekView() {
   // The whole week is loaded even on a phone, so swiping within it is instant.
   const listKeys = weekStart ? [...days.map(dateKey), ...lists.map((l) => l.key)] : [];
   const { tasks, error, clearError, actions, moves } = useTasks(listKeys);
+  const { byDay: eventsByDay, failed: calendarsFailed } = useCalendarEvents(days);
+  const { calendars } = useCalendars();
+  const [calendarNoticeOff, setCalendarNoticeOff] = useState(false);
 
   const step = (dir: 1 | -1) => {
     setSlide(dir === 1 ? "next" : "prev");
@@ -109,6 +113,7 @@ export default function WeekView() {
       tasks={tasksIn(tasks, dateKey(d))}
       rows={rows}
       actions={actions}
+      events={eventsByDay.get(dateKey(d))}
     />
   );
 
@@ -168,6 +173,20 @@ export default function WeekView() {
         <div className={styles.error} role="alert">
           Couldn&apos;t sync tasks: {error}
           <button className={styles.todayButton} onClick={clearError}>
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {calendarsFailed.length > 0 && !calendarNoticeOff && (
+        <div className={styles.calendarNotice} role="status">
+          {calendarsFailed
+            .map((f) => {
+              const name = calendars.find((c) => c.id === f.id)?.name;
+              return name ? `Couldn't load “${name}”: ${f.error}` : `Couldn't load calendars: ${f.error}`;
+            })
+            .join(" ")}
+          <button className={styles.todayButton} onClick={() => setCalendarNoticeOff(true)}>
             Dismiss
           </button>
         </div>

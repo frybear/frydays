@@ -109,6 +109,7 @@ export default function BackupSheet({ onClose }: { onClose: () => void }) {
               {exported!.toLocaleTimeString(undefined, { timeStyle: "short" })}
             </strong>
             : {picked.tasks.length} tasks, {picked.lists.length} lists
+            {picked.calendars?.length ? `, ${picked.calendars.length} calendars` : ""}
             {fileCount > 0 &&
               (includedFiles
                 ? `, ${includedFiles} attached files`

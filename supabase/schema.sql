@@ -149,3 +149,29 @@ create policy "Users manage their own lists" on public.lists
   for all to authenticated
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
+
+-- ---------------------------------------------------------------------------
+-- Calendar subscriptions: iCal links (Google Calendar, iCloud, Outlook, ...)
+-- whose events are shown, read-only, in the planner's days. The links are
+-- private (anyone with one can read that calendar), so each user only sees
+-- their own. The calendar-events Edge Function reads them as that user.
+-- ---------------------------------------------------------------------------
+create table if not exists public.calendars (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name        text not null,
+  url         text not null,
+  -- A task color name (red, orange, ...), so events match the palette.
+  color       text not null default 'blue',
+  created_at  timestamptz not null default now()
+);
+
+grant select, insert, update, delete on table public.calendars to authenticated;
+
+alter table public.calendars enable row level security;
+
+drop policy if exists "Users manage their own calendars" on public.calendars;
+create policy "Users manage their own calendars" on public.calendars
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());

@@ -242,3 +242,73 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Calendars */
+.calRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.calHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.calName {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.calDanger {
+  color: var(--danger);
+}
+
+.calColors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.calSwatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--task-base);
+  cursor: pointer;
+}
+
+.calSwatchOn {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.calForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.calHelp {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.calHelp summary {
+  cursor: pointer;
+}
+
+.calHelp p {
+  margin: 6px 0 0;
+  line-height: 1.45;
+}

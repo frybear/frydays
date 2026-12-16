@@ -44,6 +44,15 @@ One-time setup in the Supabase dashboard:
 
 With the Supabase CLI instead: `supabase functions deploy send-reminders` (uses `supabase/config.toml`).
 
+## Calendars
+
+Like Tweek, calendars are read-only: events from Google Calendar, iCloud, Outlook or any other calendar with an iCal (`.ics`) link show above your tasks; change them in the calendar app. Add links in **⚙ Settings → Calendars**. The links are saved in the `calendars` table, and the `calendar-events` Edge Function downloads and expands them (repeating events included) for the week on screen.
+
+1. **SQL Editor**: run the *Calendars* section of `supabase/schema.sql`.
+2. **Edge Functions → Deploy a new function → Via Editor**: name it `calendar-events`, add both `supabase/functions/calendar-events/index.ts` and `ics.ts`, and deploy. Keep "Enforce JWT verification" **on**.
+
+With the Supabase CLI instead: `supabase functions deploy calendar-events`.
+
 ## Attachments
 
 Files attached to a task are stored in a private Supabase Storage bucket (`attachments`), under `<user id>/<task id>/`, and opened through links that expire after 5 minutes. Photos (JPEG, PNG, WebP) are scaled down to 2000px on their longer side before upload. Files are limited to 50 MB each, the free plan's maximum; the free plan includes 1 GB of storage in total. Deleting a task also deletes its files.

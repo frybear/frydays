@@ -22,6 +22,8 @@ export type Backup = {
   exportedAt: string;
   tasks: TaskRow[];
   lists: ListRow[];
+  /** Subscribed calendars (their private links); missing in older backups. */
+  calendars?: Row[];
   /** This device's settings when exported (theme, font, colors, ...). */
   settings?: Record<string, unknown>;
   /** Attached files by storage path, if they were included. */
@@ -77,12 +79,15 @@ export async function exportBackup(includeFiles: boolean, progress: Progress): P
   const tasks = (await fetchAll<TaskRow>("tasks")).map(strip);
   progress("Reading lists…");
   const lists = (await fetchAll<ListRow>("lists")).map(strip);
+  progress("Reading calendars…");
+  const calendars = (await fetchAll<Row>("calendars").catch(() => [])).map(strip);
   const backup: Backup = {
     app: APP,
     version: VERSION,
     exportedAt: new Date().toISOString(),
     tasks,
     lists,
+    calendars,
     settings: JSON.parse(localStorage.getItem("frydays:settings") ?? "{}"),
   };
   if (includeFiles) {
@@ -130,7 +135,7 @@ async function insertAll(table: string, rows: Row[], merge: boolean, conflict: s
 /**
  * Imports a backup into this account.
  * "merge": adds the tasks and lists that aren't here yet; nothing is changed or removed.
- * "replace": deletes all current tasks and lists first (and attached files no
+ * "replace": deletes all current tasks, lists (and calendars, if the backup has them) first (and attached files no
  * longer used), then adds the backup's.
  */
 export async function importBackup(backup: Backup, mode: "merge" | "replace", progress: Progress) {
@@ -155,10 +160,18 @@ export async function importBackup(backup: Backup, mode: "merge" | "replace", pr
     if (t.error) throw new Error(`Couldn't remove tasks: ${t.error.message}`);
     const l = await db.from("lists").delete().not("id", "is", null);
     if (l.error) throw new Error(`Couldn't remove lists: ${l.error.message}`);
+    if (backup.calendars) {
+      const c = await db.from("calendars").delete().not("id", "is", null);
+      if (c.error) throw new Error(`Couldn't remove calendars: ${c.error.message}`);
+    }
   }
 
   progress("Adding lists…");
   await insertAll("lists", lists, mode === "merge", "user_id,key");
+  if (backup.calendars?.length) {
+    progress("Adding calendars…");
+    await insertAll("calendars", backup.calendars.map(strip), mode === "merge", "id");
+  }
   progress(`Adding ${tasks.length} tasks…`);
   await insertAll("tasks", tasks, mode === "merge", "id");
 

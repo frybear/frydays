@@ -2,3 +2,7 @@
 # "Enforce JWT verification" for the send-reminders function instead.
 [functions.send-reminders]
 verify_jwt = false
+
+# Reads the signed-in user's calendars, so it needs their login (the default).
+[functions.calendar-events]
+verify_jwt = true

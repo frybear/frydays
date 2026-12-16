@@ -1,0 +1,74 @@
+.events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * A calendar event: one ruled line like a task, marked by a bar in its
+ * calendar's color instead of a full tint, so it reads as "not a task".
+ */
+.event {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--row-height);
+  padding: 0 6px 0 8px;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid var(--task-base, var(--muted));
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.event:hover {
+  background: var(--hover);
+}
+
+/* All-day events: a soft tint across the row, like a banner. */
+.allDay {
+  background: var(--task-color, var(--hover));
+}
+
+.time {
+  flex: none;
+  margin-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.from {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -8px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--task-base, var(--muted));
+}
+
+.description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow-y: auto;
+  font-size: 14px;
+}
