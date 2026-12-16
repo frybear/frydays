@@ -31,7 +31,8 @@
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   will-change: transform;
-  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.18));
+  /* Lit from above: a soft shadow on the table, down and to the right. */
+  filter: drop-shadow(2px 3px 2px rgb(0 0 0 / 0.2));
   cursor: pointer;
 }
 

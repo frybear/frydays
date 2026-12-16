@@ -46,7 +46,7 @@ With the Supabase CLI instead: `supabase functions deploy send-reminders` (uses 
 
 ## Ball of yarn
 
-The pink yarn button in the header tosses out a ball of yarn (up to six; `components/Yarn.tsx`). Balls fall, bounce off the screen's edges, roll along the bottom and knock into each other, trailing a loose strand. Click or tap one to bat it away from where you hit it (or focus it and press Enter); Escape puts them all away. The animation stops while they're resting.
+The pink yarn button in the header tosses out a ball of yarn (up to six; `components/Yarn.tsx`). As if the planner lay on a table, balls roll, slow down, bounce off the screen's edges and knock into each other, trailing a loose strand. Click or tap one to bat it away from where you hit it (or focus it and press Enter); Escape puts them all away. The animation stops while they're resting.
 
 ## Repeating tasks
 

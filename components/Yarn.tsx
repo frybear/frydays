@@ -21,11 +21,13 @@ const COLORS = [
 ];
 
 const MAX_BALLS = 6;
-const GRAVITY = 2000; // px/s²
-const BOUNCE = 0.62; // speed kept after hitting a wall or the floor
-const ROLL_FRICTION = 1.3; // how fast rolling slows (per second)
-const HIT_SPEED = 800; // px/s added by a bat
-const LIFT = 380; // extra upward speed from a bat
+// Seen from above, as if the planner lay on a table: no falling, just
+// rolling, slowing down, and bouncing off the screen's edges.
+const BOUNCE = 0.7; // speed kept after hitting an edge
+const ROLL_FRICTION = 0.9; // rolling slows by this share per second...
+const ROLL_DRAG = 60; // ...and by this many px/s every second, so it stops
+const HIT_SPEED = 950; // px/s from a bat
+const STRAND_DRAG = 0.86; // the strand slides on the table and soon lies still
 const STRAND_POINTS = 16;
 const STRAND_GAP = 7; // px between strand points
 const STRAND_SETTLE_MS = 2500; // strands keep moving this long after the balls stop
@@ -48,10 +50,10 @@ type Ball = {
 };
 
 /**
- * Balls of yarn to bat around: they fall, bounce off the screen's edges,
- * roll along the bottom and knock into each other, each trailing a loose
- * strand. Click or tap a ball (or press Enter on it) to bat it; Escape puts
- * them all away.
+ * Balls of yarn to bat around, seen from above as if the planner lay on a
+ * table: they roll, slow down, bounce off the screen's edges and knock into
+ * each other, each trailing a loose strand. Click or tap a ball (or press
+ * Enter on it) to bat it; Escape puts them all away.
  */
 export default function Yarn({ ref }: { ref: React.Ref<YarnHandle> }) {
   const balls = useRef<Ball[]>([]);
@@ -107,9 +109,9 @@ export default function Yarn({ ref }: { ref: React.Ref<YarnHandle> }) {
           id: nextId.current++,
           x,
           y,
-          // Out toward the middle of the screen, and a little up.
-          vx: (x > window.innerWidth / 2 ? -1 : 1) * (300 + Math.random() * 450),
-          vy: -(150 + Math.random() * 300),
+          // Onto the table, toward the middle of the page.
+          vx: (x > window.innerWidth / 2 ? -1 : 1) * (250 + Math.random() * 400),
+          vy: 250 + Math.random() * 350,
           angle: Math.random() * Math.PI * 2,
           spin: (Math.random() - 0.5) * 12,
           r,
@@ -144,25 +146,24 @@ export default function Yarn({ ref }: { ref: React.Ref<YarnHandle> }) {
   // New elements get their place before they're painted.
   useEffect(draw, [shown, draw]);
 
-  /** Bats a ball away from the point it was hit at (or straight up). */
+  /** Bats a ball away from the point it was hit at (dead center or by keyboard: any way). */
   function bat(id: number, at?: { x: number; y: number }) {
     const b = balls.current.find((x) => x.id === id);
     if (!b) return;
-    let nx = (Math.random() - 0.5) * 0.6;
-    let ny = -1;
+    const any = Math.random() * Math.PI * 2;
+    let nx = Math.cos(any);
+    let ny = Math.sin(any);
     if (at) {
       const dx = b.x - at.x;
       const dy = b.y - at.y;
       const len = Math.hypot(dx, dy);
-      // Hit near the middle: mostly up.
       if (len > b.r * 0.2) {
         nx = dx / len;
         ny = dy / len;
       }
     }
     b.vx = b.vx * 0.3 + nx * HIT_SPEED;
-    b.vy = Math.min(b.vy, 0) * 0.3 + ny * HIT_SPEED - LIFT;
-    b.spin = nx * 14 + (Math.random() - 0.5) * 4;
+    b.vy = b.vy * 0.3 + ny * HIT_SPEED;
     // A little squish.
     const look = b.el?.firstElementChild?.firstElementChild as HTMLElement | null | undefined;
     if (look) {
@@ -248,8 +249,16 @@ function step(balls: Ball[], dt: number, w: number, h: number) {
   let moving = false;
   let strandsMoving = false;
   for (const b of balls) {
-    b.vy += GRAVITY * dt;
-    b.vx *= 1 - 0.15 * dt; // a little air
+    // Rolling slows it down until it stops.
+    const speed = Math.hypot(b.vx, b.vy);
+    const slower = Math.max(0, speed * Math.exp(-ROLL_FRICTION * dt) - ROLL_DRAG * dt);
+    if (slower < 8) {
+      b.vx = 0;
+      b.vy = 0;
+    } else {
+      b.vx *= slower / speed;
+      b.vy *= slower / speed;
+    }
     b.x += b.vx * dt;
     b.y += b.vy * dt;
 
@@ -263,19 +272,14 @@ function step(balls: Ball[], dt: number, w: number, h: number) {
     if (b.y < b.r) {
       b.y = b.r;
       b.vy = Math.abs(b.vy) * BOUNCE;
+    } else if (b.y > h - b.r) {
+      b.y = h - b.r;
+      b.vy = -Math.abs(b.vy) * BOUNCE;
     }
-    const floor = h - b.r;
-    const onFloor = b.y >= floor;
-    if (onFloor) {
-      b.y = floor;
-      b.vy = b.vy > 90 ? -b.vy * BOUNCE : 0;
-      // Rolling: slows down, and turns as far as it rolls.
-      b.vx *= Math.exp(-ROLL_FRICTION * dt);
-      if (Math.abs(b.vx) < 6) b.vx = 0;
-      b.spin = b.vx / b.r;
-    }
+    // It turns as far as it rolls (one way when heading right, the other left).
+    b.spin = ((b.vx >= 0 ? 1 : -1) * Math.hypot(b.vx, b.vy)) / b.r;
     b.angle += b.spin * dt;
-    if (b.vx !== 0 || b.vy !== 0 || !onFloor) moving = true;
+    if (b.vx !== 0 || b.vy !== 0) moving = true;
   }
 
   // Balls knock into each other (same weight, a bit soft).
@@ -307,19 +311,19 @@ function step(balls: Ball[], dt: number, w: number, h: number) {
     }
   }
 
-  // Each strand: loose points that follow the ball, fall and lie on the floor.
+  // Each strand: loose points dragged along behind the ball, sliding a little.
   for (const b of balls) {
     const s = b.strand;
     s[0].x = b.x;
     s[0].y = b.y;
     for (let i = 1; i < s.length; i++) {
       const p = s[i];
-      const vx = (p.x - p.px) * 0.97;
-      const vy = (p.y - p.py) * 0.97;
+      const vx = (p.x - p.px) * STRAND_DRAG;
+      const vy = (p.y - p.py) * STRAND_DRAG;
       p.px = p.x;
       p.py = p.y;
       p.x += vx;
-      p.y += vy + GRAVITY * dt * dt;
+      p.y += vy;
       if (Math.abs(vx) > 0.05 || Math.abs(vy) > 0.05) strandsMoving = true;
     }
     for (let k = 0; k < 6; k++) {
@@ -329,6 +333,8 @@ function step(balls: Ball[], dt: number, w: number, h: number) {
         const dx = c.x - a.x;
         const dy = c.y - a.y;
         const d = Math.hypot(dx, dy) || 0.001;
+        // Yarn pulls but doesn't push: when it isn't taut, it bunches up.
+        if (d <= STRAND_GAP) continue;
         const diff = (d - STRAND_GAP) / d;
         if (i === 0) {
           c.x -= dx * diff;
@@ -342,7 +348,7 @@ function step(balls: Ball[], dt: number, w: number, h: number) {
       }
       for (let i = 1; i < s.length; i++) {
         const p = s[i];
-        p.y = Math.min(p.y, h - 1);
+        p.y = Math.min(Math.max(p.y, 1), h - 1);
         p.x = Math.min(Math.max(p.x, 1), w - 1);
       }
     }
@@ -350,8 +356,18 @@ function step(balls: Ball[], dt: number, w: number, h: number) {
   return { balls: moving, strands: strandsMoving };
 }
 
-/** A smooth curve through the strand's points. */
-function smoothPath(pts: Point[]): string {
+/** A smooth curve through the strand's points, with yarn's slight wave. */
+function smoothPath(strand: Point[]): string {
+  const pts = strand.map((p, i) => {
+    const prev = strand[Math.max(0, i - 1)];
+    const next = strand[Math.min(strand.length - 1, i + 1)];
+    const dx = next.x - prev.x;
+    const dy = next.y - prev.y;
+    const len = Math.hypot(dx, dy);
+    if (!len || i === 0) return p;
+    const wave = Math.sin(i * 1.3) * 1.6;
+    return { ...p, x: p.x - (dy / len) * wave, y: p.y + (dx / len) * wave };
+  });
   let d = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
   for (let i = 1; i < pts.length - 1; i++) {
     const mx = (pts[i].x + pts[i + 1].x) / 2;
