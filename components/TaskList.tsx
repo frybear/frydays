@@ -161,6 +161,11 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
                 {formatRange(task.start_time, task.end_time)}
               </span>
             )}
+            {task.series_id && (
+              <span className={styles.repeat} role="img" aria-label="Repeats" title="Repeats (⋯ → Repeat… to change)">
+                <RepeatIcon />
+              </span>
+            )}
             {task.text}
           </span>
           {(task.notes || task.files?.length > 0) && (
@@ -213,6 +218,22 @@ function NotesIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
       <path d="M2 3.5h10M2 7h10M2 10.5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Two arrows going round: a repeating task. */
+function RepeatIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden>
+      <path
+        d="M2 5.2A4 4 0 0 1 9.3 3.4M10 6.8a4 4 0 0 1-7.3 1.8M9.6 1.4v2.3H7.3M2.4 10.6V8.3h2.3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

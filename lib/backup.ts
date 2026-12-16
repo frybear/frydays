@@ -1,5 +1,5 @@
 /**
- * Backups: everything in the account (tasks and lists), this device's
+ * Backups: everything in the account (tasks, lists, repeats, calendars), this device's
  * settings, and optionally the attached files, in one JSON file.
  */
 import { supabase } from "./supabase";
@@ -24,6 +24,8 @@ export type Backup = {
   lists: ListRow[];
   /** Subscribed calendars (their private links); missing in older backups. */
   calendars?: Row[];
+  /** Repeating tasks' series (lib/repeat.ts); missing in older backups. */
+  series?: Row[];
   /** This device's settings when exported (theme, font, colors, ...). */
   settings?: Record<string, unknown>;
   /** Attached files by storage path, if they were included. */
@@ -81,6 +83,8 @@ export async function exportBackup(includeFiles: boolean, progress: Progress): P
   const lists = (await fetchAll<ListRow>("lists")).map(strip);
   progress("Reading calendars…");
   const calendars = (await fetchAll<Row>("calendars").catch(() => [])).map(strip);
+  progress("Reading repeating tasks…");
+  const series = (await fetchAll<Row>("task_series").catch(() => [])).map(strip);
   const backup: Backup = {
     app: APP,
     version: VERSION,
@@ -88,6 +92,7 @@ export async function exportBackup(includeFiles: boolean, progress: Progress): P
     tasks,
     lists,
     calendars,
+    series,
     settings: JSON.parse(localStorage.getItem("frydays:settings") ?? "{}"),
   };
   if (includeFiles) {
@@ -135,8 +140,8 @@ async function insertAll(table: string, rows: Row[], merge: boolean, conflict: s
 /**
  * Imports a backup into this account.
  * "merge": adds the tasks and lists that aren't here yet; nothing is changed or removed.
- * "replace": deletes all current tasks, lists (and calendars, if the backup has them) first (and attached files no
- * longer used), then adds the backup's.
+ * "replace": deletes all current tasks, repeats, lists (and calendars, if the backup has them) first (and attached
+ * files no longer used), then adds the backup's.
  */
 export async function importBackup(backup: Backup, mode: "merge" | "replace", progress: Progress) {
   const db = client();
@@ -158,6 +163,9 @@ export async function importBackup(backup: Backup, mode: "merge" | "replace", pr
     oldFiles = filesOf(await fetchAll<TaskRow>("tasks"));
     const t = await db.from("tasks").delete().not("id", "is", null);
     if (t.error) throw new Error(`Couldn't remove tasks: ${t.error.message}`);
+    // Otherwise the old repeats would add their copies again.
+    const r = await db.from("task_series").delete().not("id", "is", null);
+    if (r.error) throw new Error(`Couldn't remove repeating tasks: ${r.error.message}`);
     const l = await db.from("lists").delete().not("id", "is", null);
     if (l.error) throw new Error(`Couldn't remove lists: ${l.error.message}`);
     if (backup.calendars) {
@@ -171,6 +179,11 @@ export async function importBackup(backup: Backup, mode: "merge" | "replace", pr
   if (backup.calendars?.length) {
     progress("Adding calendars…");
     await insertAll("calendars", backup.calendars.map(strip), mode === "merge", "id");
+  }
+  if (backup.series?.length) {
+    // Before the tasks, which point at them.
+    progress("Adding repeating tasks…");
+    await insertAll("task_series", backup.series.map(strip), mode === "merge", "id");
   }
   progress(`Adding ${tasks.length} tasks…`);
   await insertAll("tasks", tasks, mode === "merge", "id");

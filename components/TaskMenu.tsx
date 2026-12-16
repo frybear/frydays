@@ -5,7 +5,7 @@ import { formatRange } from "@/lib/time";
 import { colorLabel, useSettings } from "@/lib/settings";
 import styles from "./TaskMenu.module.css";
 
-export type MenuChoice = "notes" | "time" | "color" | "move" | "delete";
+export type MenuChoice = "notes" | "time" | "repeat" | "color" | "move" | "delete";
 
 /**
  * The ⋯ menu of a task. On desktop it drops down from the button (above it
@@ -53,6 +53,14 @@ export default function TaskMenu({
               ◷
             </span>
             {task.start_time ? `Time: ${formatRange(task.start_time, task.end_time)}` : "Set time"}
+          </button>
+        )}
+        {(task.series_id || keyDate(task.list_key)) && (
+          <button role="menuitem" className={styles.item} onClick={() => onChoose("repeat")}>
+            <span className={styles.icon} aria-hidden>
+              ↻
+            </span>
+            {task.series_id ? "Repeats…" : "Repeat…"}
           </button>
         )}
         <button role="menuitem" className={styles.item} onClick={() => onChoose("color")}>

@@ -44,6 +44,12 @@ One-time setup in the Supabase dashboard:
 
 With the Supabase CLI instead: `supabase functions deploy send-reminders` (uses `supabase/config.toml`).
 
+## Repeating tasks
+
+**⋯ → Repeat…** on a day's task: every day, every weekday, every week or 2 weeks (on that weekday), every month (the 31st falls on the last day of shorter months), every year, or a custom rule (every N days, weeks, months or years; weekly on any weekdays), ending never or on a date. Repeating tasks show a ↻.
+
+Each day it falls on gets its own copy, an ordinary task, so it can be checked off, moved, edited, colored or deleted on its own; deleting one keeps that day empty. Copies are made when their week or month is shown, and always for the next two weeks so reminders go out. Changing or stopping the repeat applies from the copy you're on (earlier ones stay); **Use this version for later days** copies a copy's text, color, time, reminder and notes to the later copies, and **Delete this and later…** ends it. The series live in the `task_series` table; the rules are in `lib/repeat.ts`. Run the *Repeating tasks* section of `supabase/schema.sql` once.
+
 ## Calendars
 
 Like Tweek, calendars are read-only: events from Google Calendar, iCloud, Outlook or any other calendar with an iCal (`.ics`) link show above your tasks; change them in the calendar app. Add links in **⚙ Settings → Calendars**. The links are saved in the `calendars` table, and the `calendar-events` Edge Function downloads and expands them (repeating events included) for the week on screen.
@@ -105,6 +111,8 @@ One-time setup: in the repository's **Settings → Pages**, set **Source** to **
 - `components/ColorSheet.tsx` – the task color picker (base colors in `app/globals.css`; tints are mixed from them, and **⚙ Settings → Task colors** can change each base color, its name and the tint strength per device; default names are `DEFAULT_LABELS` in `lib/settings.tsx`)
 - `components/MoveSheet.tsx` – the Move to… panel
 - `components/Selection.tsx` – which task is selected (tap to show its buttons)
+- `lib/repeat.ts` – repeating tasks: rules, making each day's copy, changing and stopping a series
+- `components/RepeatSheet.tsx` – the Repeat… panel
 - `components/MonthCalendar.tsx` – the month calendar (fetches the six-week grid's tasks, overridden by the tasks already on the page; its days are drop targets)
 - `components/TaskDnd.tsx` – drag-and-drop between and within lists (dnd-kit), with edge zones that flip weeks mid-drag (the dragged task is pinned in `useTasks` while the new week loads)
 - `supabase/schema.sql` – database table and access rules

@@ -175,3 +175,41 @@ create policy "Users manage their own calendars" on public.calendars
   for all to authenticated
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
+
+-- ---------------------------------------------------------------------------
+-- Repeating tasks: a series holds the rule and what each copy starts with.
+-- Each day it falls on gets an ordinary task (series_id + series_date), made
+-- by the app when that day is first shown. Days whose copy was deleted are
+-- kept in `skipped` so they don't come back. See lib/repeat.ts.
+-- ---------------------------------------------------------------------------
+create table if not exists public.task_series (
+  id             uuid primary key default gen_random_uuid(),
+  user_id        uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  text           text not null default '',
+  color          text,
+  notes          text,
+  start_time     time,
+  end_time       time,
+  remind_offset  integer,
+  -- Every `every` days / weeks / months / years from starts_on; weekly
+  -- rules on `weekdays` (0 = Monday ... 6 = Sunday).
+  freq           text not null check (freq in ('day', 'week', 'month', 'year')),
+  every          integer not null default 1 check (every between 1 and 99),
+  weekdays       smallint[],
+  starts_on      date not null,
+  ends_on        date,
+  skipped        date[] not null default '{}',
+  created_at     timestamptz not null default now()
+);
+grant select, insert, update, delete on table public.task_series to authenticated;
+alter table public.task_series enable row level security;
+drop policy if exists "Users manage their own repeating tasks" on public.task_series;
+create policy "Users manage their own repeating tasks" on public.task_series
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+alter table public.tasks add column if not exists series_id uuid references public.task_series (id) on delete set null;
+alter table public.tasks add column if not exists series_date date;
+-- One copy per series and day.
+create unique index if not exists tasks_series_day_idx on public.tasks (series_id, series_date);

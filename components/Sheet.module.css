@@ -319,3 +319,59 @@ select.date {
   margin: 3px 0 0;
   accent-color: var(--text);
 }
+
+/* Repeat: the days of a weekly rule. */
+.weekdays {
+  display: flex;
+  gap: 4px;
+}
+
+.weekdayToggle {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.weekdayToggle:hover {
+  background: var(--hover);
+}
+
+.weekdayOn,
+.weekdayOn:hover {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Repeat: what else can be done with a repeating task. */
+.repeatExtras {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.repeatExtras .hint {
+  margin: 0;
+}
+
+.repeatExtras .buttonRow {
+  justify-content: flex-start;
+}
+
+.repeatExtras .attach {
+  margin-right: 0;
+}
+
+/* Fields stacked under their label keep their full height. */
+.timeField > .date {
+  flex: none;
+}

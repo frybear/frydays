@@ -5,6 +5,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { addDays, isSameDay, startOfWeek } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
 import { useCalendarEvents, useCalendars, type CalEvent } from "@/lib/calendars";
+import { fillRepeats } from "@/lib/repeat";
 import { dateKey, type Task } from "@/lib/tasks";
 import type { DropData } from "./TaskDnd";
 import styles from "./MonthCalendar.module.css";
@@ -63,6 +64,12 @@ export default function MonthCalendar({
     let live = true;
     const timer = setTimeout(async () => {
       if (!supabase) return;
+      // Repeating tasks get their copies on the month's days first.
+      const repeatError = await fillRepeats([[first, last]]).then(
+        () => null,
+        (e: Error) => e.message,
+      );
+      if (!live) return;
       const { data, error } = await supabase
         .from("tasks")
         .select("id,list_key,color,done,position")
@@ -70,7 +77,7 @@ export default function MonthCalendar({
         .lte("list_key", last)
         .order("position");
       if (!live) return;
-      setError(error ? error.message : null);
+      setError(error ? error.message : repeatError);
       if (data) setFetched(data as Mark[]);
     }, 400);
     return () => {

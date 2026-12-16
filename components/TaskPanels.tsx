@@ -8,11 +8,12 @@ import { useLists } from "@/lib/lists";
 import NotesSheet from "./NotesSheet";
 import TaskMenu, { type MenuChoice } from "./TaskMenu";
 import TimeSheet from "./TimeSheet";
+import RepeatSheet from "./RepeatSheet";
 import styles from "./Sheet.module.css";
 
 type Panel =
   | { kind: "menu"; task: Task; anchor: DOMRect }
-  | { kind: "notes" | "time" | "color" | "move"; task: Task };
+  | { kind: "notes" | "time" | "repeat" | "color" | "move"; task: Task };
 
 type Open = {
   openMenu: (task: Task, anchor: DOMRect) => void;
@@ -34,12 +35,15 @@ export function TaskPanelsProvider({
   actions,
   today,
   notificationsOn,
+  onRepeatChanged,
   children,
 }: {
   actions: TaskActions;
   today: Date | null;
   /** Whether this device gets reminder notifications (for a hint in the Time panel). */
   notificationsOn: boolean;
+  /** A task's repeat changed: the tasks shown should be read again. */
+  onRepeatChanged: () => void;
   children: React.ReactNode;
 }) {
   const { lists } = useLists();
@@ -102,6 +106,17 @@ export function TaskPanelsProvider({
           task={panel.task}
           notificationsOn={notificationsOn}
           onSave={(patch) => actions.updateTask(panel.task.id, patch)}
+          onClose={close}
+        />
+      )}
+
+      {panel?.kind === "repeat" && (
+        <RepeatSheet
+          task={panel.task}
+          onChanged={(message) => {
+            onRepeatChanged();
+            setNotice(message);
+          }}
           onClose={close}
         />
       )}

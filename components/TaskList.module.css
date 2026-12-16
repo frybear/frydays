@@ -160,3 +160,11 @@
 .alwaysControls .text {
   cursor: text;
 }
+
+/* A repeating task's ↻, before its text. */
+.repeat {
+  display: inline-flex;
+  margin-right: 4px;
+  vertical-align: -1px;
+  color: var(--muted);
+}

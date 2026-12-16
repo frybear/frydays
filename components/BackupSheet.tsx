@@ -110,6 +110,7 @@ export default function BackupSheet({ onClose }: { onClose: () => void }) {
             </strong>
             : {picked.tasks.length} tasks, {picked.lists.length} lists
             {picked.calendars?.length ? `, ${picked.calendars.length} calendars` : ""}
+            {picked.series?.length ? `, ${picked.series.length} repeating` : ""}
             {fileCount > 0 &&
               (includedFiles
                 ? `, ${includedFiles} attached files`

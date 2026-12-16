@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { parseLeadingTime } from "./time";
+import { aheadRange, fillRepeats, skipDay } from "./repeat";
 
 export type Task = {
   id: string;
@@ -24,6 +25,10 @@ export type Task = {
   remind_offset: number | null;
   /** When the reminder is due (UTC ISO), derived from the day, time and offset. */
   remind_at: string | null;
+  /** A repeating task's series (lib/repeat.ts), or null. */
+  series_id: string | null;
+  /** The day this copy of the series is for (it keeps it when moved). */
+  series_date: string | null;
 };
 
 export type TaskFile = {
@@ -84,7 +89,8 @@ export function dateKey(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-const COLUMNS = "id,list_key,position,text,done,color,notes,files,start_time,end_time,remind_offset,remind_at";
+const COLUMNS =
+  "id,list_key,position,text,done,color,notes,files,start_time,end_time,remind_offset,remind_at,series_id,series_date";
 
 /**
  * Loads the tasks for the given lists and exposes optimistic add / update /
@@ -109,6 +115,16 @@ export function useTasks(listKeys: string[]) {
   const load = useCallback(async () => {
     if (!supabase || !keysId) return;
     const id = ++loadId.current;
+    // Repeating tasks get their copies on the days shown (and the next two
+    // weeks, for reminders) before the lists are read.
+    const days = keysId.split("|").filter((k) => keyDate(k)).sort();
+    const ranges: [string, string][] = [aheadRange()];
+    if (days.length) ranges.push([days[0], days[days.length - 1]]);
+    const repeatError = await fillRepeats(ranges).then(
+      () => null,
+      (e: Error) => e.message,
+    );
+    if (id !== loadId.current) return;
     const { data, error } = await supabase
       .from("tasks")
       .select(COLUMNS)
@@ -116,7 +132,8 @@ export function useTasks(listKeys: string[]) {
       .order("position");
     if (id !== loadId.current) return;
     if (error) setError(error.message);
-    else {
+    else if (repeatError) setError(`Couldn't add repeating tasks: ${repeatError}`);
+    if (!error) {
       // The dragged task stays as it is locally (it may be previewed in
       // a list, or come from a week no longer shown).
       const keep = pinned.current && tasksRef.current.find((t) => t.id === pinned.current);
@@ -159,6 +176,8 @@ export function useTasks(listKeys: string[]) {
         end_time: null,
         remind_offset: null,
         remind_at: null,
+        series_id: null,
+        series_date: null,
       };
       tasksRef.current = [...tasksRef.current, task];
       setTasks((prev) => [...prev, task]);
@@ -188,8 +207,14 @@ export function useTasks(listKeys: string[]) {
 
   const deleteTask = useCallback(
     (id: string) => {
-      const files = tasksRef.current.find((t) => t.id === id)?.files ?? [];
+      const task = tasksRef.current.find((t) => t.id === id);
+      const files = task?.files ?? [];
+      tasksRef.current = tasksRef.current.filter((t) => t.id !== id);
       setTasks((prev) => prev.filter((t) => t.id !== id));
+      // A repeating task's day stays empty instead of getting a new copy.
+      if (task?.series_id && task.series_date) {
+        skipDay(task.series_id, task.series_date).catch((e: Error) => setError(e.message));
+      }
       supabase
         ?.from("tasks")
         .delete()

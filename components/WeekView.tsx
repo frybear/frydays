@@ -193,7 +193,12 @@ export default function WeekView() {
       )}
 
       <SelectionProvider>
-        <TaskPanelsProvider actions={actions} today={today} notificationsOn={notificationsOn}>
+        <TaskPanelsProvider
+          actions={actions}
+          today={today}
+          notificationsOn={notificationsOn}
+          onRepeatChanged={moves.reload}
+        >
           <TaskDnd
             tasks={tasks}
             moves={moves}
