@@ -148,7 +148,7 @@ export const appearanceScript = `try{var s=JSON.parse(localStorage.getItem("fryd
   Object.fromEntries(FONTS.filter((f) => f.value !== "system").map((f) => [f.value, f.css])),
 )}[s.font];if(f)r.style.setProperty("--font",f);if(s.theme&&s.theme!=="auto")r.dataset.theme=s.theme;var w=s.wallpaper;if(w&&w!=="none"){r.dataset.wallpaper="";r.style.setProperty("--wallpaper-fade",(s.wallpaperFade==null?${DEFAULT_FADE}:s.wallpaperFade)/100);var g=${JSON.stringify(
   Object.fromEntries(WALLPAPERS.map((w) => [w.value, w.css])),
-)}[w];if(g)r.style.setProperty("--wallpaper",g)}if((s.cursor||"paw")!=="normal")r.dataset.cursor=s.cursor||"paw";r.dataset.paw=s.pawCoat||"orange"}catch(e){}`;
+)}[w];if(g)r.style.setProperty("--wallpaper",g)}if((s.cursor||"paw")!=="normal")r.dataset.cursor=s.cursor||"paw";r.dataset.paw=s.pawCoat||"gray"}catch(e){}`;
 
 /** Cursors to choose from in Settings ("normal" is the browser's own). */
 export const CURSORS = [
@@ -178,7 +178,7 @@ type Coat = {
   /** Outline, and the lines between the toes. */
   line: string;
   gap?: string;
-  /** Tabby stripes, or calico patches (in order: orange, black). */
+  /** Tabby stripes, or calico patches (in order: the light one, the dark one). */
   stripes?: string;
   patches?: [string, string];
 };
@@ -197,7 +197,8 @@ export const COATS = [
   },
 ] as const satisfies readonly { value: string; title: string; coat: Coat }[];
 export type CoatName = (typeof COATS)[number]["value"];
-export const DEFAULT_COAT: CoatName = "orange";
+/** Also written into appearanceScript above. */
+export const DEFAULT_COAT: CoatName = "gray";
 
 /**
  * The back of a cat's front leg, reaching in from the bottom right with its
@@ -226,11 +227,11 @@ export function legSvg(kind: keyof typeof PAWS, coat: Coat) {
     const bands = [20, 25.5, 31].map((y) => `<path d='M10 ${y + 1.2}q6 -3 12 0'/>`).join("");
     marks = `<g fill='none' stroke='${coat.stripes}' stroke-width='2.2'>${bands}</g>`;
   } else if (coat.patches) {
-    const [orange, black] = coat.patches;
+    const [light, dark] = coat.patches;
     marks =
-      `<ellipse cx='12' cy='22' rx='5' ry='5.5' fill='${orange}'/>` +
-      `<ellipse cx='21.5' cy='30' rx='5.5' ry='5' fill='${black}'/>` +
-      `<ellipse cx='${px + 3.5}' cy='${py - 1.5}' rx='4' ry='3.6' fill='${orange}'/>`;
+      `<ellipse cx='12' cy='22' rx='5' ry='5.5' fill='${light}'/>` +
+      `<ellipse cx='21.5' cy='30' rx='5.5' ry='5' fill='${dark}'/>` +
+      `<ellipse cx='${px + 3.5}' cy='${py - 1.5}' rx='4' ry='3.6' fill='${light}'/>`;
   }
   return (
     `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>` +
