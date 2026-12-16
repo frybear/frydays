@@ -312,3 +312,47 @@
   margin: 6px 0 0;
   line-height: 1.45;
 }
+
+/* Paw colors: the paw itself, with the coat's name under it. */
+.coats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.coat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 11px;
+  text-align: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.coat:hover {
+  background: var(--hover);
+}
+
+/* The radio stays for keyboards and screen readers, out of sight. */
+.coat input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.coat:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.coatOn {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+  color: var(--text);
+}

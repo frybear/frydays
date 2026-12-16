@@ -2,10 +2,10 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { TASK_COLORS } from "./tasks";
-import { CURSORS, DEFAULT_CURSOR, DEFAULT_FADE, FONTS, THEMES, WALLPAPERS, type CursorName, type FontName, type ThemeName, type WallpaperName } from "./appearance";
+import { COATS, CURSORS, DEFAULT_COAT, DEFAULT_CURSOR, DEFAULT_FADE, FONTS, THEMES, WALLPAPERS, type CoatName, type CursorName, type FontName, type ThemeName, type WallpaperName } from "./appearance";
 import { loadWallpaper, showWallpaper } from "./wallpaper";
 
-export { CURSORS, DEFAULT_FADE, FONTS, THEMES, WALLPAPERS, type CursorName, type FontName, type ThemeName, type WallpaperName };
+export { COATS, CURSORS, DEFAULT_FADE, FONTS, THEMES, WALLPAPERS, type CursorName, type FontName, type ThemeName, type WallpaperName };
 
 export type TaskColorName = (typeof TASK_COLORS)[number];
 
@@ -67,9 +67,11 @@ export type Settings = {
   showCalendar: boolean;
   /** The mouse pointer: a cat paw, or the computer's own. */
   cursor: CursorName;
+  /** The paw cursor's cat coat. */
+  pawCoat: CoatName;
 };
 
-const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system", theme: "auto", wallpaper: "none", wallpaperFade: DEFAULT_FADE, showCalendar: false, cursor: DEFAULT_CURSOR };
+const DEFAULTS: Settings = { taskTap: "edit", phoneView: "week", taskColors: {}, tint: DEFAULT_TINT, colorLabels: {}, font: "system", theme: "auto", wallpaper: "none", wallpaperFade: DEFAULT_FADE, showCalendar: false, cursor: DEFAULT_CURSOR, pawCoat: DEFAULT_COAT };
 const STORAGE = "frydays:settings";
 
 type Ctx = { settings: Settings; update: (patch: Partial<Settings>) => void };
@@ -184,6 +186,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("blur", up);
     };
   }, [settings.cursor]);
+
+  useEffect(() => {
+    document.documentElement.dataset.paw = settings.pawCoat;
+  }, [settings.pawCoat]);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--wallpaper-fade", String(settings.wallpaperFade / 100));

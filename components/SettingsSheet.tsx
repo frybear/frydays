@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CURSORS, DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_FADE, DEFAULT_TINT, FONTS, THEMES, WALLPAPERS, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
+import { COATS, CURSORS, DEFAULT_COLORS, DEFAULT_LABELS, DEFAULT_FADE, DEFAULT_TINT, FONTS, THEMES, WALLPAPERS, useSettings, type Settings, type TaskColorName } from "@/lib/settings";
 import { TASK_COLORS } from "@/lib/tasks";
+import { legSvg } from "@/lib/appearance";
 import { clearWallpaper, loadWallpaper, saveWallpaper, showWallpaper } from "@/lib/wallpaper";
 import CalendarSettings from "./CalendarSettings";
 import Sheet from "./Sheet";
@@ -106,6 +107,7 @@ export default function SettingsSheet({ onClose, onBackup }: { onClose: () => vo
         value={settings.cursor}
         onChange={(v) => update({ cursor: v })}
       />
+      {settings.cursor === "paw" && <PawCoats />}
 
       <TaskColors />
 
@@ -327,6 +329,32 @@ function Fonts() {
               <span className={styles.title}>{f.title}</span>
               <span className={styles.detail}>{f.detail}</span>
             </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Pick the paw cursor's cat coat, each shown as the paw itself. */
+function PawCoats() {
+  const { settings, update } = useSettings();
+  return (
+    <fieldset className={styles.group}>
+      <legend className={styles.legend}>Paw color</legend>
+      <div className={styles.coats}>
+        {COATS.map((c) => (
+          <label key={c.value} className={`${styles.coat} ${settings.pawCoat === c.value ? styles.coatOn : ""}`}>
+            <input
+              type="radio"
+              name="pawCoat"
+              value={c.value}
+              checked={settings.pawCoat === c.value}
+              onChange={() => update({ pawCoat: c.value })}
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`data:image/svg+xml,${encodeURIComponent(legSvg("rest", c.coat))}`} alt="" width={40} height={40} />
+            <span>{c.title}</span>
           </label>
         ))}
       </div>
