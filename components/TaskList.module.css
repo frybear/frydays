@@ -36,6 +36,44 @@
 .done .text {
   color: var(--muted);
   text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--muted) 70%, transparent);
+  text-decoration-thickness: 1.5px;
+}
+
+/* Completed: a green check in front, and the row steps back. */
+.doneMark {
+  flex: none;
+  display: inline-flex;
+  margin-right: 7px;
+}
+
+.donePop {
+  animation: donePop 0.28s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.done .time,
+.done .repeat,
+.done .noteIcon {
+  opacity: 0.55;
+}
+
+.done.colored {
+  background: color-mix(in srgb, var(--task-color) 45%, var(--bg));
+}
+
+.done.colored .text {
+  color: color-mix(in srgb, var(--text) 45%, var(--bg));
+}
+
+@keyframes donePop {
+  0% { transform: scale(0.3); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .donePop {
+    animation: none;
+  }
 }
 
 .controls {

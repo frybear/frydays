@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { keyDate, type Task, type TaskActions } from "@/lib/tasks";
 import { formatRange, parseLeadingTime } from "@/lib/time";
@@ -118,6 +118,13 @@ function TaskRow({
   // Double-tap detection done by hand: mobile browsers don't reliably send
   // dblclick, but they do send a click per tap.
   const lastTap = useRef(0);
+  // The check pops in only when the task is checked off here, not every
+  // time a completed task is shown.
+  const wasDone = useRef(task.done);
+  const justDone = task.done && !wasDone.current;
+  useEffect(() => {
+    wasDone.current = task.done;
+  }, [task.done]);
   // "edit": a single tap edits and the buttons are always shown.
   const { settings } = useSettings();
   const tapEdits = settings.taskTap === "edit";
@@ -169,6 +176,7 @@ function TaskRow({
       {!drag.isDragging && (
         <>
           {isCatTask(task.text) && <CatEars />}
+          {task.done && <DoneMark pop={justDone} />}
           <span className={styles.text} title={task.text}>
             {task.start_time && (
               <span className={styles.time}>
@@ -264,6 +272,29 @@ function NotesIcon() {
         strokeLinecap="round"
       />
     </svg>
+  );
+}
+
+/** A green check in a circle at the start of a completed task. */
+export function DoneMark({ pop = false }: { pop?: boolean }) {
+  return (
+    <span
+      className={`${styles.doneMark} ${pop ? styles.donePop : ""}`}
+      role="img"
+      aria-label="Done"
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+        <circle cx="8" cy="8" r="8" fill="var(--done)" />
+        <path
+          d="M4.6 8.3l2.2 2.2 4.6-4.8"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
   );
 }
 

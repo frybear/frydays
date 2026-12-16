@@ -7,6 +7,8 @@
   --hover: #f4f5f7;
   /* For delete buttons and errors; stays red in every theme. */
   --danger: #e5484d;
+  /* The check on completed tasks; stays green in every theme. */
+  --done: #30a46c;
   color-scheme: light;
   --row-height: 34px;
   /*

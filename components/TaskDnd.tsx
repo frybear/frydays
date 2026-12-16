@@ -18,7 +18,7 @@ import {
 import { tasksIn, type Task, type TaskMoves } from "@/lib/tasks";
 import { describeList } from "./MoveSheet";
 import { useTaskPanels } from "./TaskPanels";
-import { CatEars, CatTail, isCatTask } from "./TaskList";
+import { CatEars, CatTail, DoneMark, isCatTask } from "./TaskList";
 import styles from "./TaskList.module.css";
 import edgeStyles from "./TaskDnd.module.css";
 
@@ -32,7 +32,9 @@ export type DropData =
 // Prefer the task row under the pointer; fall back to the list it is in.
 const collision: CollisionDetection = (args) => {
   const hits = pointerWithin(args);
-  const task = hits.find((h) => h.data?.droppableContainer.data.current?.type === "task");
+  const task = hits.find(
+    (h) => h.data?.droppableContainer.data.current?.type === "task",
+  );
   return task ? [task] : hits.slice(0, 1);
 };
 
@@ -78,11 +80,19 @@ export default function TaskDnd({
     // A small move starts a drag, so a plain click still edits the task.
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     // On touch, press and hold to drag; a quick swipe still scrolls.
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 5 },
+    }),
   );
   const [dragging, setDragging] = useState<Task | null>(null);
   const { notify } = useTaskPanels();
-  const start = useRef<{ task: Task; snapshot: Task[]; x: number; y: number; flipped: boolean } | null>(null);
+  const start = useRef<{
+    task: Task;
+    snapshot: Task[];
+    x: number;
+    y: number;
+    flipped: boolean;
+  } | null>(null);
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
 
@@ -117,7 +127,12 @@ export default function TaskDnd({
   function onDragStart(e: DragStartEvent) {
     const task = tasksRef.current.find((t) => t.id === e.active.id);
     if (!task) return;
-    start.current = { task, snapshot: tasksRef.current, ...clientPoint(e.activatorEvent), flipped: false };
+    start.current = {
+      task,
+      snapshot: tasksRef.current,
+      ...clientPoint(e.activatorEvent),
+      flipped: false,
+    };
     moves.pin(task.id);
     setDragging(task);
     onDraggingChange?.(true);
@@ -153,7 +168,9 @@ export default function TaskDnd({
       index = i + (below ? 1 : 0);
     }
 
-    const currentIndex = tasksIn(current, self.list_key).findIndex((t) => t.id === self.id);
+    const currentIndex = tasksIn(current, self.list_key).findIndex(
+      (t) => t.id === self.id,
+    );
     if (self.list_key === data.listKey && currentIndex === index) return;
     moves.previewMove(self.id, data.listKey, index);
   }
@@ -177,7 +194,8 @@ export default function TaskDnd({
       const now = tasksRef.current.find((t) => t.id === from.id);
       if (now?.list_key === data.listKey) moves.saveMove(from.id, from);
       else moveTo?.(from.id, data.listKey);
-      if (from.list_key !== data.listKey) notify(`Moved to ${describeList(data.listKey, [])}`);
+      if (from.list_key !== data.listKey)
+        notify(`Moved to ${describeList(data.listKey, [])}`);
     } else if (from) moves.saveMove(from.id, from);
     finish();
   }
@@ -213,6 +231,7 @@ export default function TaskDnd({
             data-color={dragging.color ?? undefined}
           >
             {isCatTask(dragging.text) && <CatEars />}
+            {dragging.done && <DoneMark />}
             <span className={styles.text}>
               {dragging.text}
               {isCatTask(dragging.text) && <CatTail />}
@@ -222,10 +241,16 @@ export default function TaskDnd({
       </DragOverlay>
       {dragging && onEdge && (
         <>
-          <div className={`${edgeStyles.edge} ${edgeStyles.prev} ${edge === -1 ? edgeStyles.active : ""}`} aria-hidden>
+          <div
+            className={`${edgeStyles.edge} ${edgeStyles.prev} ${edge === -1 ? edgeStyles.active : ""}`}
+            aria-hidden
+          >
             <span>‹ Previous {unit}</span>
           </div>
-          <div className={`${edgeStyles.edge} ${edgeStyles.next} ${edge === 1 ? edgeStyles.active : ""}`} aria-hidden>
+          <div
+            className={`${edgeStyles.edge} ${edgeStyles.next} ${edge === 1 ? edgeStyles.active : ""}`}
+            aria-hidden
+          >
             <span>Next {unit} ›</span>
           </div>
         </>
