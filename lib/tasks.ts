@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import { parseLeadingTime } from "./time";
 import { aheadRange, fillRepeats, skipDay } from "./repeat";
+import { addDays } from "./dates";
 
 export type Task = {
   id: string;
@@ -89,6 +90,9 @@ export function dateKey(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
+/** Lists read ahead within this long aren't read ahead again. */
+const PREFETCH_FRESH_MS = 60_000;
+
 const COLUMNS =
   "id,list_key,position,text,done,color,notes,files,start_time,end_time,remind_offset,remind_at,series_id,series_date";
 
@@ -105,6 +109,30 @@ export function useTasks(listKeys: string[]) {
   // Latest tasks, readable synchronously (e.g. two quick adds in a row).
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
+  const keysRef = useRef(keysId);
+  keysRef.current = keysId;
+
+  // Lists seen or fetched ahead, so switching weeks shows them at once
+  // (then they're read again). `at`: when the server was last asked.
+  const cache = useRef(new Map<string, { at: number; tasks: Task[] }>());
+  const remember = useCallback((list: Task[]) => {
+    const shown = keysRef.current.split("|");
+    for (const k of shown) cache.current.set(k, { at: cache.current.get(k)?.at ?? 0, tasks: list.filter((t) => t.list_key === k) });
+    // Tasks moved to a list that isn't shown go into its saved copy too.
+    for (const t of list) {
+      const other = !shown.includes(t.list_key) && cache.current.get(t.list_key);
+      if (other) other.tasks = [...other.tasks.filter((x) => x.id !== t.id), t];
+    }
+  }, []);
+  /** Sets the tasks (state, ref and cache together). */
+  const commit = useCallback(
+    (next: Task[]) => {
+      tasksRef.current = next;
+      setTasks(next);
+      remember(next);
+    },
+    [remember],
+  );
 
   // The task being dragged, kept across loads (see TaskMoves.pin).
   const pinned = useRef<string | null>(null);
@@ -112,39 +140,94 @@ export function useTasks(listKeys: string[]) {
   // older week's answer last.
   const loadId = useRef(0);
 
+  // Saves still on their way. A list read meanwhile may miss them, so it's
+  // read again once they're done.
+  const pending = useRef(0);
+  const readAgain = useRef(false);
+  const loadRef = useRef<() => void>(() => {});
+  const write = useCallback(<T,>(request: PromiseLike<T>): Promise<T> => {
+    pending.current++;
+    return Promise.resolve(request).finally(() => {
+      pending.current--;
+      if (!pending.current && readAgain.current) {
+        readAgain.current = false;
+        loadRef.current();
+      }
+    });
+  }, []);
+
+  /** Reads lists from the server, with repeating tasks' copies made first. */
+  const read = useCallback(async (keys: string[]) => {
+    const days = keys.filter((k) => keyDate(k)).sort();
+    const ranges: [string, string][] = [aheadRange()];
+    if (days.length) ranges.push([days[0], days[days.length - 1]]);
+    const query = () => supabase!.from("tasks").select(COLUMNS).in("list_key", keys).order("position");
+    // Both at once; read again only if copies had to be made.
+    const [filled, first] = await Promise.all([
+      fillRepeats(ranges).then(
+        (added) => ({ added, error: null }),
+        (e: Error) => ({ added: 0, error: e.message }),
+      ),
+      query(),
+    ]);
+    const result = filled.added > 0 ? await query() : first;
+    return { data: result.data as Task[] | null, error: result.error?.message ?? null, repeatError: filled.error };
+  }, []);
+
+  /** Reads the lists before and after the shown ones (a week or a day) ahead of time. */
+  const prefetch = useCallback(
+    async (keys: string[]) => {
+      const days = keys.filter((k) => keyDate(k)).sort();
+      if (!days.length) return;
+      const span = days.length;
+      const shift = (n: number) => days.map((k) => dateKey(addDays(keyDate(k)!, n)));
+      const stale = (k: string) => Date.now() - (cache.current.get(k)?.at ?? 0) > PREFETCH_FRESH_MS;
+      const ahead = [...shift(span), ...shift(-span)].filter(stale);
+      if (!ahead.length) return;
+      const { data } = await read(ahead).catch(() => ({ data: null }));
+      if (!data) return;
+      const shown = keysRef.current.split("|");
+      const at = Date.now();
+      for (const k of ahead) {
+        if (!shown.includes(k)) cache.current.set(k, { at, tasks: data.filter((t) => t.list_key === k) });
+      }
+    },
+    [read],
+  );
+
   const load = useCallback(async () => {
     if (!supabase || !keysId) return;
     const id = ++loadId.current;
-    // Repeating tasks get their copies on the days shown (and the next two
-    // weeks, for reminders) before the lists are read.
-    const days = keysId.split("|").filter((k) => keyDate(k)).sort();
-    const ranges: [string, string][] = [aheadRange()];
-    if (days.length) ranges.push([days[0], days[days.length - 1]]);
-    const repeatError = await fillRepeats(ranges).then(
-      () => null,
-      (e: Error) => e.message,
-    );
+    const keys = keysId.split("|");
+    const saving = pending.current > 0;
+    const { data, error, repeatError } = await read(keys);
     if (id !== loadId.current) return;
-    const { data, error } = await supabase
-      .from("tasks")
-      .select(COLUMNS)
-      .in("list_key", keysId.split("|"))
-      .order("position");
-    if (id !== loadId.current) return;
-    if (error) setError(error.message);
+    if (saving || pending.current > 0) readAgain.current = true;
+    if (error) setError(error);
     else if (repeatError) setError(`Couldn't add repeating tasks: ${repeatError}`);
-    if (!error) {
+    if (data) {
       // The dragged task stays as it is locally (it may be previewed in
       // a list, or come from a week no longer shown).
       const keep = pinned.current && tasksRef.current.find((t) => t.id === pinned.current);
-      const next = keep ? [...(data as Task[]).filter((t) => t.id !== keep.id), keep] : (data as Task[]);
-      tasksRef.current = next;
-      setTasks(next);
+      const at = Date.now();
+      for (const k of keys) cache.current.set(k, { at, tasks: [] });
+      commit(keep ? [...data.filter((t) => t.id !== keep.id), keep] : data);
+      prefetch(keys);
     }
     setLoading(false);
+  }, [keysId, read, commit, prefetch]);
+
+  // A new week (or day): show what's saved of it straight away, then read it.
+  useLayoutEffect(() => {
+    const keys = keysId.split("|");
+    const saved = keys.flatMap((k) => cache.current.get(k)?.tasks ?? []);
+    const keep = pinned.current && tasksRef.current.find((t) => t.id === pinned.current);
+    if (saved.length || keep) commit(keep ? [...saved.filter((t) => t.id !== keep.id), keep] : saved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keysId]);
 
   useEffect(() => {
+    loadRef.current = load;
     setLoading(true);
     load();
   }, [load]);
@@ -179,47 +262,35 @@ export function useTasks(listKeys: string[]) {
         series_id: null,
         series_date: null,
       };
-      tasksRef.current = [...tasksRef.current, task];
-      setTasks((prev) => [...prev, task]);
-      supabase
-        ?.from("tasks")
-        .insert(task)
-        .then(({ error }) => error && fail(error.message));
+      commit([...tasksRef.current, task]);
+      if (supabase)
+        write(supabase.from("tasks").insert(task)).then(({ error }) => error && fail(error.message));
     },
-    [fail],
+    [fail, commit, write],
   );
 
   const updateTask = useCallback(
     (id: string, patch: TaskPatch) => {
       const old = tasksRef.current.find((t) => t.id === id);
       const full = withReminder(old, patch);
-      const next = tasksRef.current.map((t) => (t.id === id ? { ...t, ...full } : t));
-      tasksRef.current = next;
-      setTasks(next);
-      supabase
-        ?.from("tasks")
-        .update(full)
-        .eq("id", id)
-        .then(({ error }) => error && fail(error.message));
+      commit(tasksRef.current.map((t) => (t.id === id ? { ...t, ...full } : t)));
+      if (supabase)
+        write(supabase.from("tasks").update(full).eq("id", id)).then(({ error }) => error && fail(error.message));
     },
-    [fail],
+    [fail, commit, write],
   );
 
   const deleteTask = useCallback(
     (id: string) => {
       const task = tasksRef.current.find((t) => t.id === id);
       const files = task?.files ?? [];
-      tasksRef.current = tasksRef.current.filter((t) => t.id !== id);
-      setTasks((prev) => prev.filter((t) => t.id !== id));
+      commit(tasksRef.current.filter((t) => t.id !== id));
       // A repeating task's day stays empty instead of getting a new copy.
       if (task?.series_id && task.series_date) {
         skipDay(task.series_id, task.series_date).catch((e: Error) => setError(e.message));
       }
-      supabase
-        ?.from("tasks")
-        .delete()
-        .eq("id", id)
-        .then(({ error }) => {
+      if (supabase)
+        write(supabase.from("tasks").delete().eq("id", id)).then(({ error }) => {
           if (error) return fail(error.message);
           // Remove the task's attachments too, so they don't use up storage.
           if (files.length) {
@@ -230,7 +301,7 @@ export function useTasks(listKeys: string[]) {
           }
         });
     },
-    [fail],
+    [fail, commit, write],
   );
 
   const moveTo = useCallback(
@@ -238,23 +309,38 @@ export function useTasks(listKeys: string[]) {
       const task = tasksRef.current.find((t) => t.id === id);
       if (!task || task.list_key === listKey) return;
       let last: number;
+      const saved = cache.current.get(listKey);
       if (keysId.split("|").includes(listKey)) {
         // The target list is on screen, so its positions are known.
         last = Math.max(0, ...tasksRef.current.filter((t) => t.list_key === listKey).map((t) => t.position));
+      } else if (saved) {
+        // Read ahead (e.g. next week): close enough to put it at the end.
+        last = Math.max(0, ...saved.tasks.map((t) => t.position));
       } else {
-        // Another week: ask the server for the list's last position.
-        const { data, error } = await supabase!
-          .from("tasks")
-          .select("position")
-          .eq("list_key", listKey)
-          .order("position", { ascending: false })
-          .limit(1);
-        if (error) return fail(error.message);
-        last = data[0]?.position ?? 0;
+        // Another week: ask the server for the list's last position. This
+        // counts as saving already, so a week read meanwhile is read again.
+        const { error } = await write(
+          supabase!
+            .from("tasks")
+            .select("position")
+            .eq("list_key", listKey)
+            .order("position", { ascending: false })
+            .limit(1)
+            .then((answer) => {
+              // The move starts saving before the lookup stops counting.
+              if (!answer.error) {
+                const position = (answer.data[0]?.position ?? 0) + 1;
+                updateTask(id, { list_key: listKey, position, ...untimedIfSomeday(listKey) });
+              }
+              return answer;
+            }),
+        );
+        if (error) fail(error.message);
+        return;
       }
       updateTask(id, { list_key: listKey, position: last + 1, ...untimedIfSomeday(listKey) });
     },
-    [keysId, fail, updateTask],
+    [keysId, fail, updateTask, write],
   );
 
   const previewMove = useCallback((id: string, listKey: string, index: number) => {
@@ -286,17 +372,16 @@ export function useTasks(listKeys: string[]) {
             : (before + after) / 2;
     }
     if (self.list_key === listKey && self.position === position) return;
-    const next = tasksRef.current.map((t) => (t.id === id ? { ...moved, position } : t));
-    tasksRef.current = next;
-    setTasks(next);
-  }, []);
+    commit(tasksRef.current.map((t) => (t.id === id ? { ...moved, position } : t)));
+  }, [commit]);
 
   const saveMove = useCallback(
     (id: string, from: Task) => {
       const t = tasksRef.current.find((x) => x.id === id);
-      if (!t || (t.list_key === from.list_key && t.position === from.position)) return;
-      supabase
-        ?.from("tasks")
+      if (!t || (t.list_key === from.list_key && t.position === from.position) || !supabase) return;
+      write(
+        supabase
+          .from("tasks")
         .update({
           list_key: t.list_key,
           position: t.position,
@@ -304,16 +389,13 @@ export function useTasks(listKeys: string[]) {
           end_time: t.end_time,
           ...withReminder(t, { list_key: t.list_key }),
         })
-        .eq("id", id)
-        .then(({ error }) => error && fail(error.message));
+          .eq("id", id),
+      ).then(({ error }) => error && fail(error.message));
     },
-    [fail],
+    [fail, write],
   );
 
-  const restore = useCallback((snapshot: Task[]) => {
-    tasksRef.current = snapshot;
-    setTasks(snapshot);
-  }, []);
+  const restore = useCallback((snapshot: Task[]) => commit(snapshot), [commit]);
 
   const actions: TaskActions = { addTask, updateTask, deleteTask, moveTo };
   const pin = useCallback((id: string | null) => {
