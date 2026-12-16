@@ -183,8 +183,8 @@ type Coat = {
   patches?: [string, string];
 };
 export const COATS = [
-  { value: "orange", title: "Orange tabby", coat: { fur: "#f6b26b", stripes: "#dd8237", line: "#5a3a22" } },
   { value: "gray", title: "Gray tabby", coat: { fur: "#b4b8bf", stripes: "#7f848e", line: "#383b42" } },
+  { value: "orange", title: "Orange tabby", coat: { fur: "#f6b26b", stripes: "#dd8237", line: "#5a3a22" } },
   { value: "brown", title: "Brown tabby", coat: { fur: "#c29467", stripes: "#80593a", line: "#3e2a1a" } },
   { value: "black", title: "Black", coat: { fur: "#3d3a3a", line: "#151313", gap: "#8a8282" } },
   { value: "white", title: "White", coat: { fur: "#fdfbf7", line: "#6d6460", gap: "#b5aba5" } },
