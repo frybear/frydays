@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { addDays, isSameDay, startOfWeek } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
+import { useCalendarEvents, useCalendars, type CalEvent } from "@/lib/calendars";
 import { dateKey, type Task } from "@/lib/tasks";
 import type { DropData } from "./TaskDnd";
 import styles from "./MonthCalendar.module.css";
@@ -11,12 +12,12 @@ import styles from "./MonthCalendar.module.css";
 /** What the calendar needs to know about a task. */
 type Mark = Pick<Task, "id" | "list_key" | "color" | "done" | "position">;
 
-/** Dots shown per day before "+N". */
+/** Marks (event bars and task dots) shown per day before "+N". */
 const MAX_DOTS = 8;
 
 /**
- * A month at a glance: each day shows a dot per task (in the task's color;
- * hollow when done). Clicking a day jumps to its week, and a task can be
+ * A month at a glance: each day shows a bar per calendar event (in its
+ * calendar's color) and a dot per task (in the task's color; hollow when done). Clicking a day jumps to its week, and a task can be
  * dragged onto a day to move it there.
  */
 export default function MonthCalendar({
@@ -39,6 +40,9 @@ export default function MonthCalendar({
   const first = dateKey(days[0]);
   const last = dateKey(days[41]);
   const currentWeek = startOfWeek(current);
+  const { byDay: eventsByDay } = useCalendarEvents(days);
+  const { calendars } = useCalendars();
+  const colorOf = useMemo(() => new Map(calendars.map((c) => [c.id, c.color])), [calendars]);
 
   // When the page moves to a day outside the grid, follow it to that month
   // (only then: browsing months with ‹ › leaves the page where it is).
@@ -116,6 +120,8 @@ export default function MonthCalendar({
             key={dateKey(d)}
             day={d}
             marks={byDay.get(dateKey(d)) ?? []}
+            events={eventsByDay.get(dateKey(d)) ?? []}
+            colorOf={colorOf}
             outside={d.getMonth() !== month.getMonth()}
             isToday={isSameDay(d, today)}
             inWeek={isSameDay(startOfWeek(d), currentWeek)}
@@ -130,6 +136,8 @@ export default function MonthCalendar({
 function Day({
   day,
   marks,
+  events,
+  colorOf,
   outside,
   isToday,
   inWeek,
@@ -137,6 +145,8 @@ function Day({
 }: {
   day: Date;
   marks: Mark[];
+  events: CalEvent[];
+  colorOf: Map<string, string>;
   outside: boolean;
   isToday: boolean;
   inWeek: boolean;
@@ -147,6 +157,14 @@ function Day({
   const { setNodeRef, isOver } = useDroppable({ id: `calendar:${key}`, data: drop });
   const open = marks.filter((m) => !m.done).length;
   const label = day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const taskText = marks.length
+    ? `${marks.length} task${marks.length === 1 ? "" : "s"}${open < marks.length ? `, ${marks.length - open} done` : ""}`
+    : "no tasks";
+  const eventText = events.length ? `${events.length} event${events.length === 1 ? "" : "s"}, ` : "";
+  // Events first, then tasks, up to MAX_DOTS in all.
+  const shownEvents = events.slice(0, MAX_DOTS);
+  const shownMarks = marks.slice(0, MAX_DOTS - shownEvents.length);
+  const hidden = events.length + marks.length - shownEvents.length - shownMarks.length;
 
   return (
     <button
@@ -154,19 +172,22 @@ function Day({
       className={`${styles.day} ${outside ? styles.outside : ""} ${inWeek ? styles.inWeek : ""} ${
         isToday ? styles.today : ""
       } ${isOver ? styles.over : ""}`}
-      aria-label={`${label}: ${marks.length ? `${marks.length} task${marks.length === 1 ? "" : "s"}${open < marks.length ? `, ${marks.length - open} done` : ""}` : "no tasks"}`}
+      aria-label={`${label}: ${eventText}${taskText}`}
       onClick={() => onPick(day)}
     >
       <span className={styles.date}>{day.getDate()}</span>
       <span className={styles.dots} aria-hidden>
-        {marks.slice(0, MAX_DOTS).map((m) => (
+        {shownEvents.map((e) => (
+          <span key={`${e.calendarId}:${e.uid}`} className={styles.event} data-color={colorOf.get(e.calendarId)} />
+        ))}
+        {shownMarks.map((m) => (
           <span
             key={m.id}
             className={`${styles.dot} ${m.done ? styles.doneDot : ""}`}
             data-color={m.color ?? undefined}
           />
         ))}
-        {marks.length > MAX_DOTS && <span className={styles.more}>+{marks.length - MAX_DOTS}</span>}
+        {hidden > 0 && <span className={styles.more}>+{hidden}</span>}
       </span>
     </button>
   );

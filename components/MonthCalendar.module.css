@@ -120,6 +120,18 @@
   background: var(--task-base);
 }
 
+/* One per calendar event: a short bar in its calendar's color. */
+.event {
+  width: 12px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--muted);
+}
+
+.event[data-color] {
+  background: var(--task-base);
+}
+
 /* Done tasks: hollow. */
 .doneDot {
   background: transparent !important;
