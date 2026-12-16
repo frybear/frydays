@@ -17,6 +17,7 @@ import BackupSheet from "./BackupSheet";
 import { SelectionProvider } from "./Selection";
 import Someday from "./Someday";
 import TaskDnd from "./TaskDnd";
+import Yarn, { type YarnHandle } from "./Yarn";
 import { TaskPanelsProvider } from "./TaskPanels";
 import styles from "./WeekView.module.css";
 
@@ -58,6 +59,7 @@ export default function WeekView() {
   const [notificationsOn, setNotificationsOn] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const yarn = useRef<YarnHandle>(null);
   const [showBackup, setShowBackup] = useState(false);
   useEffect(() => {
     registerServiceWorker()?.catch(() => {});
@@ -154,6 +156,14 @@ export default function WeekView() {
             onClick={() => setShowNotifications(true)}
           >
             <span className={notificationsOn ? styles.bellOn : styles.bellOff}>🔔</span>
+          </button>
+          <button
+            className={styles.navButton}
+            aria-label="Ball of yarn"
+            title="Ball of yarn (click or tap it to bat it; Esc puts them away)"
+            onClick={(e) => yarn.current?.spawn(e.currentTarget.getBoundingClientRect())}
+          >
+            <YarnIcon />
           </button>
           <button
             className={styles.navButton}
@@ -281,7 +291,23 @@ export default function WeekView() {
       {showNotifications && (
         <NotificationsSheet onChange={setNotificationsOn} onClose={() => setShowNotifications(false)} />
       )}
+      <Yarn ref={yarn} />
     </main>
+  );
+}
+
+/** A small pink ball of yarn with a loose end. */
+function YarnIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden style={{ verticalAlign: "middle" }}>
+      <path d="M13.6 14.2Q15.5 18.6 19 17" fill="none" stroke="#d26f8a" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="9" cy="9" r="7" fill="#f4a7b9" stroke="#d26f8a" strokeWidth="1.3" />
+      <g fill="none" stroke="#d26f8a" strokeWidth="1.1" strokeLinecap="round">
+        <path d="M2.6 7Q9 9.6 15.4 7M2.4 10.6Q9 13.2 15.6 10.6" />
+        <path d="M6 2.6Q9.6 9 6.6 15.6M10.6 2.2Q13.6 8 12 15.4" />
+      </g>
+      <ellipse cx="6.4" cy="5.6" rx="1.8" ry="1.2" fill="#fff" opacity="0.5" />
+    </svg>
   );
 }
 
