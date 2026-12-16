@@ -18,6 +18,7 @@ import {
 import { tasksIn, type Task, type TaskMoves } from "@/lib/tasks";
 import { describeList } from "./MoveSheet";
 import { useTaskPanels } from "./TaskPanels";
+import { CatEars, CatTail, isCatTask } from "./TaskList";
 import styles from "./TaskList.module.css";
 import edgeStyles from "./TaskDnd.module.css";
 
@@ -208,10 +209,14 @@ export default function TaskDnd({
           <div
             className={`${styles.row} ${styles.overlay} ${dragging.done ? styles.done : ""} ${
               dragging.color ? styles.colored : ""
-            }`}
+            } ${isCatTask(dragging.text) ? styles.cat : ""}`}
             data-color={dragging.color ?? undefined}
           >
-            <span className={styles.text}>{dragging.text}</span>
+            {isCatTask(dragging.text) && <CatEars />}
+            <span className={styles.text}>
+              {dragging.text}
+              {isCatTask(dragging.text) && <CatTail />}
+            </span>
           </div>
         )}
       </DragOverlay>

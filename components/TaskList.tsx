@@ -40,10 +40,18 @@ export default function TaskList({ listKey, tasks, minRows, actions }: Props) {
             <TaskInput
               initial={task.text}
               onCommit={(text) => {
-                const timed = keyDate(task.list_key) ? parseLeadingTime(text) : null;
+                const timed = keyDate(task.list_key)
+                  ? parseLeadingTime(text)
+                  : null;
                 if (!text) actions.deleteTask(task.id);
-                else if (timed) actions.updateTask(task.id, { text: timed.rest, start_time: timed.time, end_time: null });
-                else if (text !== task.text) actions.updateTask(task.id, { text });
+                else if (timed)
+                  actions.updateTask(task.id, {
+                    text: timed.rest,
+                    start_time: timed.time,
+                    end_time: null,
+                  });
+                else if (text !== task.text)
+                  actions.updateTask(task.id, { text });
                 setEditingId(null);
               }}
               onCancel={() => setEditingId(null)}
@@ -90,7 +98,15 @@ export default function TaskList({ listKey, tasks, minRows, actions }: Props) {
   );
 }
 
-function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; actions: TaskActions }) {
+function TaskRow({
+  task,
+  onEdit,
+  actions,
+}: {
+  task: Task;
+  onEdit: () => void;
+  actions: TaskActions;
+}) {
   // The row is both draggable and a drop target (dropping onto a task
   // places the dragged one above or below it).
   const drop: DropData = { type: "task", listKey: task.list_key };
@@ -140,7 +156,9 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
         task.color ? styles.colored : ""
       } ${
         selected ? styles.selected : ""
-      } ${tapEdits ? styles.alwaysControls : ""} ${drag.isDragging ? styles.placeholder : ""}`}
+      } ${tapEdits ? styles.alwaysControls : ""} ${drag.isDragging ? styles.placeholder : ""} ${
+        isCatTask(task.text) && !drag.isDragging ? styles.cat : ""
+      }`}
     >
       {/*
         While dragged, the row is only the gap where the task will land, so
@@ -150,11 +168,16 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
       */}
       {!drag.isDragging && (
         <>
+          {isCatTask(task.text) && <CatEars />}
           <span className={styles.text} title={task.text}>
             {task.start_time && (
               <span className={styles.time}>
                 {task.remind_offset !== null && !task.done && (
-                  <span className={styles.bell} role="img" aria-label="Reminder set">
+                  <span
+                    className={styles.bell}
+                    role="img"
+                    aria-label="Reminder set"
+                  >
                     <BellIcon />
                   </span>
                 )}
@@ -162,17 +185,34 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
               </span>
             )}
             {task.series_id && (
-              <span className={styles.repeat} role="img" aria-label="Repeats" title="Repeats (⋯ → Repeat… to change)">
+              <span
+                className={styles.repeat}
+                role="img"
+                aria-label="Repeats"
+                title="Repeats (⋯ → Repeat… to change)"
+              >
                 <RepeatIcon />
               </span>
             )}
             {task.text}
+            {isCatTask(task.text) && <CatTail />}
           </span>
           {(task.notes || task.files?.length > 0) && (
             <button
               className={`${styles.iconButton} ${styles.noteIcon}`}
-              aria-label={task.files?.length ? `Notes and ${task.files.length} file(s)` : "Notes"}
-              title={[task.notes, task.files?.length ? `${task.files.length} file(s) attached` : ""].filter(Boolean).join("\n\n")}
+              aria-label={
+                task.files?.length
+                  ? `Notes and ${task.files.length} file(s)`
+                  : "Notes"
+              }
+              title={[
+                task.notes,
+                task.files?.length
+                  ? `${task.files.length} file(s) attached`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join("\n\n")}
               onClick={(e) => {
                 e.stopPropagation();
                 select(null);
@@ -217,8 +257,69 @@ function TaskRow({ task, onEdit, actions }: { task: Task; onEdit: () => void; ac
 function NotesIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
-      <path d="M2 3.5h10M2 7h10M2 10.5h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path
+        d="M2 3.5h10M2 7h10M2 10.5h6"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
     </svg>
+  );
+}
+
+/** A task about a cat (the word on its own: "cat", "cats", "cat's"; not "catalog"). */
+export const isCatTask = (text: string) => /\bcats?\b/i.test(text);
+
+/** Two pointed ears peeking up from a cat task's top-left corner. */
+export function CatEars() {
+  const ear = (
+    <svg width="14" height="13" viewBox="0 0 11 10" aria-hidden>
+      <path
+        d="M0.8 9.6L4.6 0.8Q5.5 -0.6 6.4 0.8L10.2 9.6Z"
+        fill="var(--cat-fur)"
+      />
+      <path d="M3.2 9.4L5.2 4Q5.5 3.3 5.8 4L7.8 9.4Z" fill="#f4a7b9" />
+    </svg>
+  );
+  return (
+    <span className={styles.catEars} aria-hidden>
+      <span className={`${styles.catEar} ${styles.catEarLeft}`}>{ear}</span>
+      <span className={`${styles.catEar} ${styles.catEarRight}`}>{ear}</span>
+    </span>
+  );
+}
+
+/** A curly tail at the end of a cat task's text, and a little trail of paw prints. */
+export function CatTail() {
+  const paw = (x: number, y: number, turn: number) => (
+    <g transform={`translate(${x} ${y}) rotate(${turn} 5 5)`}>
+      <ellipse cx="5" cy="6.6" rx="3" ry="2.5" />
+      <circle cx="1.6" cy="3" r="1.1" />
+      <circle cx="4" cy="1.5" r="1.1" />
+      <circle cx="6.6" cy="1.6" r="1.1" />
+      <circle cx="8.6" cy="3.2" r="1.1" />
+    </g>
+  );
+  return (
+    <>
+      <span className={styles.catTail} aria-hidden>
+        <svg width="18" height="14" viewBox="0 0 18 14">
+          <path
+            d="M1 11.5Q7 13.5 10.5 8.5Q13.5 4 11 2.2Q9 1 8.6 3.4"
+            fill="none"
+            stroke="var(--cat-fur)"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      </span>
+      <span className={styles.catPaws} aria-hidden>
+        <svg width="26" height="14" viewBox="0 0 26 14" fill="currentColor">
+          {paw(0, 4, 70)}
+          {paw(13, 0, 100)}
+        </svg>
+      </span>
+    </>
   );
 }
 
@@ -278,7 +379,12 @@ type InputProps = {
   keepOpenOnEnter?: boolean;
 };
 
-function TaskInput({ initial, onCommit, onCancel, keepOpenOnEnter }: InputProps) {
+function TaskInput({
+  initial,
+  onCommit,
+  onCancel,
+  keepOpenOnEnter,
+}: InputProps) {
   const [value, setValue] = useState(initial);
   // Set once Enter/Escape has handled the input, so the blur that follows
   // when it unmounts doesn't commit a second time.
